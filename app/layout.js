@@ -1,30 +1,60 @@
-import { Outfit } from "next/font/google";
-import "./globals.css";
-import AuthGuard from "../components/AuthGuard";
-import MsalProviderWrapper from "./components/MsalProviderWrapper";
+import { Outfit } from 'next/font/google'
+import './globals.css'
+import AuthGuard from '../components/AuthGuard'
+import MsalProviderWrapper from './components/MsalProviderWrapper'
 
 const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-  display: "swap",
-});
+  variable: '--font-outfit',
+  subsets: ['latin'],
+  display: 'swap'
+})
 
 export const metadata = {
-  title: "Betopia Daily",
-  description: "Exclusive grocery & fresh food delivery for Betopia Group employees.",
-};
+  metadataBase: new URL('https://betopiadaily.shop'),
+  applicationName: 'Betopia Daily',
+  title: {
+    default: 'Betopia Daily',
+    template: '%s | Betopia Daily'
+  },
+  description:
+    'Exclusive internal shop for Betopia Group employees. Sign in with Betopia SSO to browse available products and place Cash on Delivery orders.',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/Icon@4x.png', type: 'image/png' }
+    ],
+    apple: '/Icon@4x.png'
+  },
+  openGraph: {
+    title: 'Betopia Daily',
+    description: 'Exclusive internal shop for Betopia Group employees.',
+    url: 'https://betopiadaily.shop',
+    siteName: 'Betopia Daily',
+    type: 'website',
+    images: [{ url: '/Icon@4x.png', alt: 'Betopia Daily' }]
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Betopia Daily',
+    description: 'Exclusive internal shop for Betopia Group employees.',
+    images: ['/Icon@4x.png']
+  },
+  robots: {
+    index: false,
+    follow: false
+  }
+}
 
-export default function RootLayout({ children }) {
+export default function RootLayout ({ children }) {
   return (
-    <html lang="en" className="light">
-      <body className={`${outfit.variable} antialiased min-h-screen flex flex-col bg-white font-sans overflow-x-hidden`}>
+    <html lang='en' className='light'>
+      <body
+        className={`${outfit.variable} antialiased min-h-screen flex flex-col bg-white font-sans overflow-x-hidden`}
+      >
         <MsalProviderWrapper>
-          <AuthGuard>
-            {children}
-          </AuthGuard>
+          <AuthGuard>{children}</AuthGuard>
         </MsalProviderWrapper>
       </body>
     </html>
-  );
+  )
 }
-
