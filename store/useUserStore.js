@@ -12,12 +12,20 @@ const absoluteAvatar = (url) => {
   return `${ERP_HOST}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
+export const POST_LOGIN_REDIRECT_KEY = 'betopia-post-login-redirect';
+
 export const useUserStore = create(
   persist(
     (set, get) => ({
       user: null,
       msalToken: null,
       isAuthenticated: false,
+      authError: null,
+      justLoggedOut: false,
+
+      setAuthError: (authError) => set({ authError }),
+      clearAuthError: () => set({ authError: null }),
+      clearJustLoggedOut: () => set({ justLoggedOut: false }),
 
       isAdmin: () => {
         const user = get().user;
@@ -69,18 +77,34 @@ export const useUserStore = create(
             },
             msalToken: msalAccessToken,
             isAuthenticated: true,
+            authError: null,
+            justLoggedOut: false,
           });
 
           return { success: true };
         } catch (error) {
           console.error('SSO Login error:', error);
-          return { success: false, error: 'Sign-in failed. Please try again.' };
+          const message = 'Sign-in failed. Please try again.';
+          set({ authError: message });
+          return { success: false, error: message };
         }
       },
 
-      logout: () => {
-        set({ user: null, msalToken: null, isAuthenticated: false });
+      logout: (reason = null) => {
+        const isManualLogout = !reason;
+        set({
+          user: null,
+          msalToken: null,
+          isAuthenticated: false,
+          authError: reason || null,
+          justLoggedOut: isManualLogout,
+        });
         useCartStore.getState().clearCart();
+        if (typeof window !== 'undefined' && isManualLogout) {
+          try {
+            window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+          } catch {}
+        }
         // Forget the Microsoft account locally so the next visit asks to sign in again
         msalInstance.setActiveAccount(null);
         msalInstance.clearCache?.().catch(() => {});
@@ -94,6 +118,11 @@ export const useUserStore = create(
     }),
     {
       name: 'betopia-daily-user',
+      partialize: (state) => ({
+        user: state.user,
+        msalToken: state.msalToken,
+        isAuthenticated: state.isAuthenticated,
+      }),
       // Old sessions from the previous backend carried its tokens; drop them
       version: 2,
       migrate: () => ({ user: null, msalToken: null, isAuthenticated: false }),

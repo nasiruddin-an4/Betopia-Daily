@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronRight, Minus, Plus, ShoppingBag, Banknote, Building2, PackageCheck, PackageX, AlertTriangle, Zap, ArrowRight } from 'lucide-react';
+import { ChevronRight, Minus, Plus, ShoppingBag, Banknote, Building2, PackageCheck, PackageX, AlertTriangle, Zap, ArrowRight, Info } from 'lucide-react';
 import { useCartStore } from '../../../store/useCartStore';
 import { useSidebarStore } from '../../../store/useSidebarStore';
 import { api } from '@/lib/api';
@@ -62,6 +62,114 @@ function Price({ product, size = 'lg' }) {
         </>
       )}
     </div>
+  );
+}
+
+function parseSpecDescription(rawHtml) {
+  if (!rawHtml || typeof window === 'undefined') return null;
+  const cleaned = rawHtml.replace(/&nbsp;/g, ' ');
+  const doc = new DOMParser().parseFromString(cleaned, 'text/html');
+  const table = doc.body.querySelector('table');
+  if (!table) return null;
+
+  const allTrs = Array.from(table.querySelectorAll('tr'));
+  const rows = [];
+  for (const tr of allTrs) {
+    const cells = Array.from(tr.children).filter((el) => el.tagName === 'TH' || el.tagName === 'TD');
+    if (cells.length !== 2) return null;
+    const label = cells[0].textContent?.replace(/\s+/g, ' ').trim() || '';
+    const value = cells[1].textContent?.replace(/\s+/g, ' ').trim() || '';
+    if (label || value) rows.push({ label, value });
+  }
+  if (!rows.length) return null;
+
+  // Unwrap any outer container(s) wrapping the intro, table, and notes
+  let container = doc.body;
+  while (
+    container.children.length === 1 &&
+    container.children[0] !== table &&
+    container.children[0].contains(table)
+  ) {
+    container = container.children[0];
+  }
+
+  const intro = [];
+  const notes = [];
+  let seenTable = false;
+
+  for (const node of Array.from(container.childNodes)) {
+    if (node === table || (node.nodeType === 1 && node.contains(table))) {
+      seenTable = true;
+      continue;
+    }
+    const text = node.textContent?.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    if (seenTable) notes.push(text);
+    else intro.push(text);
+  }
+
+  return { intro, rows, notes };
+}
+
+function ProductDescription({ description, isSpecTable }) {
+  const parsed = isSpecTable ? parseSpecDescription(description) : null;
+
+  return (
+    <section className="space-y-4">
+      <h2 className="text-lg font-bold text-gray-900 tracking-tight">
+        {isSpecTable ? 'Specifications' : 'Description'}
+      </h2>
+
+      {parsed ? (
+        <div className="space-y-4">
+          {parsed.intro.length > 0 && (
+            <div className="space-y-2">
+              {parsed.intro.map((text, idx) => (
+                <p key={idx} className="text-sm sm:text-[15px] text-gray-600 leading-relaxed">
+                  {text}
+                </p>
+              ))}
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <dl className="divide-y divide-gray-100">
+              {parsed.rows.map((row, idx) => (
+                <div
+                  key={`${row.label}-${idx}`}
+                  className="grid grid-cols-1 sm:grid-cols-12 transition-colors hover:bg-gray-50/60"
+                >
+                  <dt className="sm:col-span-5 bg-gray-50/80 px-4 pt-3 pb-1 sm:py-3.5 text-xs sm:text-sm font-medium text-gray-500">
+                    {row.label}
+                  </dt>
+                  <dd className="sm:col-span-7 px-4 pb-3 pt-0.5 sm:py-3.5 text-sm font-semibold text-gray-900 break-words">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {parsed.notes.length > 0 && (
+            <div className="flex items-start gap-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 px-4 py-3.5 text-xs sm:text-sm text-amber-900 leading-relaxed">
+              <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                {parsed.notes.map((text, idx) => (
+                  <p key={idx}>{text}</p>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={isSpecTable
+            ? 'space-y-4 text-sm text-gray-600 leading-relaxed [&_p]:leading-relaxed [&_table]:w-full [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-gray-200 [&_tr]:border-b [&_tr]:border-gray-100 [&_tr:last-child]:border-0 [&_th]:w-2/5 [&_th]:bg-gray-50/80 [&_th]:px-4 [&_th]:py-3.5 [&_th]:text-left [&_th]:align-top [&_th]:font-medium [&_th]:text-gray-500 [&_td]:px-4 [&_td]:py-3.5 [&_td]:font-semibold [&_td]:text-gray-900'
+            : 'prose prose-sm text-gray-600 leading-relaxed max-w-none break-words'}
+          dangerouslySetInnerHTML={{ __html: description.replace(/&nbsp;/g, ' ') }}
+        />
+      )}
+    </section>
   );
 }
 
@@ -280,15 +388,15 @@ export default function ProductDetailsPage() {
 
           {/* Service info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-            <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
-              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-brand-bright-orange shrink-0"><Banknote size={18} /></div>
+            <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+              <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Banknote size={18} /></div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">Cash on Delivery</p>
                 <p className="text-xs text-gray-500">Pay when you receive it</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
-              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-brand-bright-orange shrink-0"><Building2 size={18} /></div>
+            <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+              <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Building2 size={18} /></div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">For Betopia employees</p>
                 <p className="text-xs text-gray-500">Confirmed by the Betopia team</p>
@@ -298,15 +406,7 @@ export default function ProductDetailsPage() {
 
           {/* Specifications / description */}
           {product.description && (
-            <section>
-              <h2 className="text-lg font-bold text-gray-900 mb-3">{isSpecTable ? 'Specifications' : 'Description'}</h2>
-              <div
-                className={isSpecTable
-                  ? 'overflow-hidden rounded-xl border border-gray-200 text-sm [&_table]:w-full [&_tr]:border-b [&_tr]:border-gray-100 [&_tr:last-child]:border-0 [&_th]:w-2/5 [&_th]:bg-gray-50 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold [&_th]:text-gray-700 [&_td]:px-4 [&_td]:py-3 [&_td]:text-gray-900'
-                  : 'prose prose-sm text-gray-600 max-w-none break-words'}
-                dangerouslySetInnerHTML={{ __html: product.description.replace(/&nbsp;/g, ' ') }}
-              />
-            </section>
+            <ProductDescription description={product.description} isSpecTable={isSpecTable} />
           )}
         </div>
       </div>

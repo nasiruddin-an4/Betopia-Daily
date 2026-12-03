@@ -1,4 +1,5 @@
 import { crm, mapCategory, errorResponse } from '@/lib/server/crm';
+import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 
 // The CRM category list has no product counts, so count each category with a
 // 1-item product query. Cached briefly because the home page asks on every visit.
@@ -18,13 +19,14 @@ async function loadCategories() {
 }
 
 // GET /api/crm/categories
-export async function GET() {
+export async function GET(request) {
   try {
+    await getEmployee(request);
     if (!cached || cached.expires < Date.now()) {
       cached = { data: await loadCategories(), expires: Date.now() + TTL_MS };
     }
     return Response.json({ success: true, data: cached.data });
   } catch (err) {
-    return errorResponse(err);
+    return err instanceof AuthError ? authErrorResponse(err) : errorResponse(err);
   }
 }

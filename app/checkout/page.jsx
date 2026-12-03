@@ -7,7 +7,6 @@ import { useUserStore } from '../../store/useUserStore';
 import { useOrderStore } from '../../store/useOrderStore';
 import { ArrowLeft, CheckCircle2, Truck, ShieldCheck, Mail, User, Phone, MapPin, ShoppingBag, Banknote } from 'lucide-react';
 import Link from 'next/link';
-import { useSidebarStore } from '../../store/useSidebarStore';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -37,8 +36,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     setMounted(true);
     if (!isAuthenticated) {
-      router.push('/shop');
-      useSidebarStore.getState().openLoginModal();
+      router.replace('/login');
       return;
     }
     if (items.length === 0 && !orderSuccess) {

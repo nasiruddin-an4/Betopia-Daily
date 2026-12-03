@@ -1,44 +1,124 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useUserStore } from '../store/useUserStore';
+import { useUserStore, POST_LOGIN_REDIRECT_KEY } from '../store/useUserStore';
+import Navbar from '../app/components/Navbar';
+import Footer from '../app/components/Footer';
+import ScrollToTop from '../app/components/ScrollToTop';
 
-export default function AuthGuard({ children }) {
-  const { isAuthenticated } = useUserStore();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    const publicRoutes = ['/', '/login', '/shop', '/cart'];
-    const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/product/');
-
-    if (mounted && !isAuthenticated && !isPublicRoute) {
-      router.push(`/login?redirect=${pathname}`);
-    } else if (mounted && isAuthenticated && pathname === '/login') {
-      router.push('/');
-    }
-  }, [isAuthenticated, pathname, router, mounted]);
-
-  if (!mounted) {
-    return <div className="min-h-screen flex items-center justify-center bg-neutral-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500"></div>
-    </div>;
-  }
-
-  // Allow rendering public pages if not authenticated, or any page if authenticated
-  const publicRoutes = ['/', '/login', '/shop', '/cart'];
-  const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/product/');
-
-  if (!isAuthenticated && !isPublicRoute) {
-    return null; // Will redirect
-  }
-
-  return children;
+function isSafeRedirectPath(path) {
+  return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login');
 }
 
+function readSavedRedirect() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+    return isSafeRedirectPath(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function consumeSavedRedirect() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+    window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    return isSafeRedirectPath(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function FullScreenSpinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="w-8 h-8 border-4 border-[#FA8B24] border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+export default function AuthGuard({ children }) {
+  const { isAuthenticated, user, msalToken, justLoggedOut, clearJustLoggedOut } = useUserStore();
+  const router = useRouter();
+  const pathname = usePathname();
+  const hydrated = useSyncExternalStore(
+    (onStoreChange) => useUserStore.persist?.onFinishHydration?.(onStoreChange) ?? (() => {}),
+    () => useUserStore.persist?.hasHydrated?.() ?? true,
+    () => false
+  );
+
+  const isLoggedIn = Boolean(isAuthenticated && user && msalToken);
+  const isLoginPage = pathname === '/login';
+  const pendingDeepLink = hydrated && isLoggedIn && pathname === '/' ? readSavedRedirect() : null;
+
+  useEffect(() => {
+    if (!hydrated) return;
+
+    if (!isLoggedIn && !isLoginPage) {
+      if (justLoggedOut) {
+        clearJustLoggedOut();
+      } else if (typeof window !== 'undefined' && pathname && pathname !== '/') {
+        const fullPath = `${pathname}${window.location.search || ''}`;
+        if (isSafeRedirectPath(fullPath)) {
+          try {
+            window.sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, fullPath);
+          } catch {}
+        }
+      }
+      router.replace('/login');
+      return;
+    }
+
+    if (isLoggedIn && isLoginPage) {
+      const target = consumeSavedRedirect();
+      if (target) {
+        router.replace(target);
+      } else {
+        const queryRedirect =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('redirect')
+            : null;
+        router.replace(isSafeRedirectPath(queryRedirect) ? queryRedirect : '/');
+      }
+      return;
+    }
+
+    // After Microsoft SSO redirects back to "/", restore any deep link the user originally visited
+    if (isLoggedIn && pathname === '/' && pendingDeepLink) {
+      const target = consumeSavedRedirect();
+      if (target && target !== '/') {
+        router.replace(target);
+      }
+    }
+  }, [hydrated, isLoggedIn, isLoginPage, pathname, router, justLoggedOut, clearJustLoggedOut, pendingDeepLink]);
+
+  if (!hydrated) {
+    return <FullScreenSpinner />;
+  }
+
+  if (!isLoggedIn) {
+    // Only render the standalone login page when unauthenticated; never render store pages or layout chrome
+    if (isLoginPage) {
+      return children;
+    }
+    return <FullScreenSpinner />;
+  }
+
+  if (isLoginPage || pendingDeepLink) {
+    return <FullScreenSpinner />;
+  }
+
+  return (
+    <>
+      <Navbar />
+      <main className="flex-1 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-10">
+        {children}
+      </main>
+      <Footer />
+      <ScrollToTop />
+    </>
+  );
+}

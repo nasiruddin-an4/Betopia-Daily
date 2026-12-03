@@ -1,4 +1,5 @@
 import { crm, mapProduct, errorResponse } from '@/lib/server/crm';
+import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 
 // Storefront sort names -> CRM sort names
 const SORTS = {
@@ -11,6 +12,7 @@ const SORTS = {
 // GET /api/crm/products?search=&category=&page=1&page_size=20&sort=price_low
 export async function GET(request) {
   try {
+    await getEmployee(request);
     const sp = new URL(request.url).searchParams;
     const page = Math.max(1, parseInt(sp.get('page')) || 1);
     const perPage = Math.min(100, Math.max(1, parseInt(sp.get('page_size')) || 24));
@@ -34,6 +36,6 @@ export async function GET(request) {
       },
     });
   } catch (err) {
-    return errorResponse(err);
+    return err instanceof AuthError ? authErrorResponse(err) : errorResponse(err);
   }
 }

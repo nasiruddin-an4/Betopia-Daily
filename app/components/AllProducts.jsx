@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
+import { ShoppingCart, ChevronDown, Loader2, LayoutGrid, List } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useSidebarStore } from '../../store/useSidebarStore';
 
 // Products load in pages as the visitor scrolls, so every product is reachable on the home page
 const PAGE_SIZE = 24;
+const VIEW_STORAGE_KEY = 'betopia-products-view';
 
 export default function AllProducts() {
   const [products, setProducts] = useState([]);
@@ -23,9 +24,24 @@ export default function AllProducts() {
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useSidebarStore((state) => state.openCart);
 
-  // Filters
+  // Filters & view mode
   const [selectedCategory, setSelectedCategory] = useState('');
   const [sortBy, setSortBy] = useState('');
+  const [viewMode, setViewMode] = useState(() => {
+    if (typeof window === 'undefined') return 'grid';
+    try {
+      return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, mode);
+    } catch {}
+  };
 
   const [openDropdown, setOpenDropdown] = useState(null);
 
@@ -109,7 +125,7 @@ export default function AllProducts() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-50">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 relative z-50">
           {/* Invisible overlay to close dropdowns when clicking outside */}
           {openDropdown && (
             <div
@@ -190,25 +206,154 @@ export default function AllProducts() {
               </div>
             )}
           </div>
+
+          {/* Grid / List View Switcher */}
+          <div
+            role="group"
+            aria-label="Product layout view"
+            className="inline-flex items-center bg-white border border-gray-200 rounded-lg p-1 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => handleViewModeChange('grid')}
+              aria-pressed={viewMode === 'grid'}
+              aria-label="Grid view"
+              title="Grid view"
+              className={`p-2 rounded-md transition-colors cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-brand-bright-orange text-white shadow-xs'
+                  : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+              }`}
+            >
+              <LayoutGrid size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleViewModeChange('list')}
+              aria-pressed={viewMode === 'list'}
+              aria-label="List view"
+              title="List view"
+              className={`p-2 rounded-md transition-colors cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-brand-bright-orange text-white shadow-xs'
+                  : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+              }`}
+            >
+              <List size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-          {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="h-[260px] sm:h-[340px] bg-gray-100 rounded-xl animate-pulse"></div>
-          ))}
-        </div>
+        viewMode === 'list' ? (
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="h-[88px] sm:h-[96px] bg-gray-100 rounded-xl animate-pulse"></div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="h-[260px] sm:h-[340px] bg-gray-100 rounded-xl animate-pulse"></div>
+            ))}
+          </div>
+        )
       ) : displayedProducts.length === 0 ? (
         <div className="py-16 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
           No products found matching your filters.
+        </div>
+      ) : viewMode === 'list' ? (
+        <div className="flex flex-col gap-3">
+          {displayedProducts.map(product => {
+            const price = parseFloat(product.price) || 0;
+            const discount = parseFloat(product.discount_amount) || 0;
+            const productImage = product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png');
+
+            const handleAddToCart = (e) => {
+              e.preventDefault();
+              const productToAdd = {
+                ...product,
+                product_id: product.id || product.slug,
+                unit_price: product.discounted_price ? parseFloat(product.discounted_price) : parseFloat(product.price) || 0,
+                image_url: productImage,
+                name: product.name,
+                unit: product.unit,
+              };
+              addItem(productToAdd, 1);
+              openCart();
+            };
+
+            return (
+              <div
+                key={product.id || product.slug}
+                className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 hover:border-gray-300 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 group"
+              >
+                <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                  <Link
+                    href={`/product/${product.slug || product.id}`}
+                    className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-50 border border-gray-100 p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
+                  >
+                    <img
+                      src={productImage}
+                      alt={product.name}
+                      className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
+                      onError={(e) => { e.target.src = 'https://placehold.co/400x300?text=No+Image'; }}
+                    />
+                  </Link>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/product/${product.slug || product.id}`} className="min-w-0">
+                        <h3 className="font-bold text-gray-800 text-sm sm:text-base line-clamp-2 hover:text-[#0D9488] transition-colors" title={product.name}>
+                          {product.name}
+                        </h3>
+                      </Link>
+                      {discount > 0 && (
+                        <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#E50000] shrink-0">
+                          ৳{discount} OFF
+                        </span>
+                      )}
+                    </div>
+                    {product.short_description && (
+                      <p className="text-xs text-gray-500 line-clamp-1 mt-1">
+                        {product.short_description}
+                      </p>
+                    )}
+                    {product.unit && (
+                      <p className="text-xs text-gray-400 mt-0.5">{product.unit}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 shrink-0">
+                  <div className="flex flex-wrap sm:flex-col items-baseline sm:items-end gap-x-2">
+                    <span className="text-red-600 font-bold text-lg sm:text-xl">
+                      {'৳'}{product.discounted_price || price}
+                    </span>
+                    {discount > 0 && (
+                      <span className="text-gray-400 text-xs sm:text-sm line-through font-medium">
+                        {'৳'}{price}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleAddToCart}
+                    className="bg-brand-bright-orange hover:bg-brand-coral text-white text-xs font-bold py-2.5 px-4 sm:px-5 rounded-md flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <ShoppingCart size={14} /> Add to Bag
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
           {displayedProducts.map(product => {
             const price = parseFloat(product.price) || 0;
             const discount = parseFloat(product.discount_amount) || 0;
-            const discountPct = price > 0 ? Math.round((discount / price) * 100) : 0;
 
             const handleAddToCart = (e) => {
               e.preventDefault();
