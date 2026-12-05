@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { Search, Filter, SlidersHorizontal, Grid2X2, LayoutGrid, ShoppingBag, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Minus, Plus } from 'lucide-react';
+import { Search, Filter, ShoppingBag, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { api } from '../../lib/api';
 import { useCartStore } from '../../store/useCartStore';
 import { useSidebarStore } from '../../store/useSidebarStore';
@@ -11,32 +11,25 @@ import { useSidebarStore } from '../../store/useSidebarStore';
 export default function ShopPage() {
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
-      <ShopContent />
+      <ShopContentWrapper />
     </Suspense>
   );
 }
 
-function ShopContent() {
+function ShopContentWrapper() {
   const searchParams = useSearchParams();
+  return <ShopContent key={searchParams.toString()} searchParams={searchParams} />;
+}
 
-  const [activeCategory, setActiveCategory] = useState(searchParams.get('category') || '');
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
-  const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
+function ShopContent({ searchParams }) {
+  const [activeCategory, setActiveCategory] = useState(() => searchParams.get('category') || '');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
   const [sortBy, setSortBy] = useState('default');
-
-  useEffect(() => {
-    setActiveCategory(searchParams.get('category') || '');
-    setSearchQuery(searchParams.get('search') || '');
-    setSearchInput(searchParams.get('search') || '');
-  }, [searchParams]);
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [totalCount, setTotalCount] = useState(0);
 
   const [isCategoryOpen, setIsCategoryOpen] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -57,43 +50,38 @@ function ShopContent() {
     fetchFilters();
   }, []);
 
-  // Fetch products
+  // Fetch all products matching filters (no pagination)
   useEffect(() => {
+    let cancelled = false;
     async function fetchProducts() {
       setLoading(true);
       try {
-        const params = {
-          page,
-          page_size: pageSize
-        };
+        const params = { all: 'true' };
         if (activeCategory) params.category = activeCategory;
         if (searchQuery) params.search = searchQuery;
         if (sortBy !== 'default') params.sort = sortBy;
 
         const res = await api.getProducts(params);
+        if (cancelled) return;
         const list = res?.success ? res.data || [] : [];
         setProducts(list);
-        setTotalCount(res?.meta?.count ?? list.length);
       } catch (err) {
-        console.error("Failed to fetch products", err);
+        if (!cancelled) console.error("Failed to fetch products", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchProducts();
-  }, [activeCategory, searchQuery, sortBy, page, pageSize]);
-
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    return () => { cancelled = true; };
+  }, [activeCategory, searchQuery, sortBy]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setSearchQuery(searchInput);
-    setPage(1);
   };
 
   const handleCategorySelect = (catSlug) => {
     setActiveCategory(catSlug);
-    setPage(1);
   };
 
   const renderFilters = () => (
@@ -206,12 +194,12 @@ function ShopContent() {
           ) : products.length > 0 ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                {products.map((product) => {
+                {products.map((product, idx) => {
                   const price = parseFloat(product.price) || 0;
                   const discount = parseFloat(product.discount_amount) || 0;
 
                   return (
-                    <div key={product.id || product.slug || Math.random()} className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative flex flex-col h-full group">
+                    <div key={product.id || product.slug || idx} className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative flex flex-col h-full group">
                       <Link href={`/product/${product.slug || product.id}`} className="relative h-36 sm:h-56 lg:h-72 w-full p-3 sm:p-4 flex items-center justify-center">
                         <img
                           src={product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png')}
@@ -271,37 +259,6 @@ function ShopContent() {
                   );
                 })}
               </div>
-
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="mt-12 flex justify-center items-center gap-4 border-t border-gray-100 pt-8">
-                  <button
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all ${page === 1
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-brand-bright-orange hover:border-brand-bright-orange'
-                      }`}
-                  >
-                    <ChevronLeft size={16} /> Previous
-                  </button>
-
-                  <span className="text-gray-600 font-medium text-sm">
-                    Page <span className="font-bold text-gray-900">{page}</span> of <span className="font-bold text-gray-900">{totalPages}</span>
-                  </span>
-
-                  <button
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    disabled={page === totalPages}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all ${page === totalPages
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-brand-bright-orange text-white shadow-md shadow-brand-bright-orange/20 hover:bg-brand-coral'
-                      }`}
-                  >
-                    Next <ChevronRight size={16} />
-                  </button>
-                </div>
-              )}
             </>
           ) : (
             <div className="bg-white rounded-xl border border-gray-100 p-20 text-center shadow-sm">
@@ -309,9 +266,9 @@ function ShopContent() {
                 <Search size={40} />
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">No products found</h3>
-              <p className="text-gray-500 font-medium max-w-xs mx-auto">We couldn't find any products matching your current search or category.</p>
+              <p className="text-gray-500 font-medium max-w-xs mx-auto">We couldn&apos;t find any products matching your current search or category.</p>
               <button
-                onClick={() => { setSearchInput(''); setSearchQuery(''); setActiveCategory(''); setSortBy('default'); setPage(1); }}
+                onClick={() => { setSearchInput(''); setSearchQuery(''); setActiveCategory(''); setSortBy('default'); }}
                 className="mt-8 font-bold text-white bg-brand-bright-orange hover:bg-brand-coral px-8 py-3 rounded-lg transition-all active:scale-95"
               >
                 Reset Selection
