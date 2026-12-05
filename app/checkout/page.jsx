@@ -32,6 +32,7 @@ export default function CheckoutPage() {
     email: '',
     phone: ''
   });
+  const checkoutPhone = (user?.phone || formData.phone || '').trim();
 
   useEffect(() => {
     setMounted(true);
@@ -56,15 +57,15 @@ export default function CheckoutPage() {
 
   // Live prices, tax and stock check from the CRM whenever the cart changes
   useEffect(() => {
-    if (!isAuthenticated || items.length === 0 || orderSuccess) return;
+    if (!isAuthenticated || items.length === 0 || orderSuccess || !checkoutPhone) return;
     let cancelled = false;
-    validateCart(items, user?.phone).then(({ totals: t, error }) => {
+    validateCart(items, checkoutPhone).then(({ totals: t, error }) => {
       if (cancelled) return;
       setTotals(t || null);
       setCartError(error || '');
     });
     return () => { cancelled = true; };
-  }, [items, isAuthenticated, orderSuccess, validateCart, user?.phone]);
+  }, [items, isAuthenticated, orderSuccess, validateCart, checkoutPhone]);
 
   const subtotal = totals?.subtotal ?? getCartTotal();
   const tax = totals?.tax ?? 0;
@@ -76,7 +77,7 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
 
-    const phone = (user.phone || formData.phone || '').trim();
+    const phone = checkoutPhone;
     if (!phone) {
       alert('Please enter your contact number.');
       return;
@@ -426,7 +427,11 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {cartError && (
+            {!checkoutPhone ? (
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 text-sm font-medium text-amber-700">
+                Enter your contact number to check your order and continue.
+              </div>
+            ) : cartError && (
               <div className="p-4 rounded-xl bg-red-50 border border-red-100 text-sm font-medium text-red-600">
                 {cartError}
               </div>
@@ -435,8 +440,8 @@ export default function CheckoutPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isProcessing || !!cartError}
-              className={`w-full py-5 rounded-xl font-bold text-[15px] flex items-center justify-center gap-3 transition-all duration-300 shadow-lg ${isProcessing || cartError
+              disabled={isProcessing || !!cartError || !checkoutPhone}
+              className={`w-full py-5 rounded-xl font-bold text-[15px] flex items-center justify-center gap-3 transition-all duration-300 shadow-lg ${isProcessing || cartError || !checkoutPhone
                 ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                 : 'bg-[#735EE0] hover:bg-[#624ed6] text-white shadow-[#735EE0]/30 transform hover:-translate-y-1 active:scale-95'
                 }`}
