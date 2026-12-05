@@ -19,14 +19,19 @@ export async function POST(request) {
     const lines = await resolveLines(body.lines);
     const idempotencyKey = IDEMPOTENCY_RE.test(body.idempotency_key || '') ? body.idempotency_key : `bd-${randomUUID()}`;
 
+    const orderNote = `${PICKUP_ORDER_NOTE} Contact: ${phone}`;
+
     const res = await crm('/orders', {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
       body: {
-        employee: { email: employee.email },
+        employee: {
+          email: employee.email,
+          ...(employee.name ? { name: employee.name } : {}),
+          phone,
+        },
         lines,
-        phone,
-        note: PICKUP_ORDER_NOTE,
+        note: orderNote,
         payment_method: 'cash',
       },
     });

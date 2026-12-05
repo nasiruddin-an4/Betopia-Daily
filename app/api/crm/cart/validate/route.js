@@ -11,13 +11,18 @@ export async function POST(request) {
     const lines = await resolveLines(body.lines);
     const phone = String(body.phone || employee.phone || '').trim().slice(0, 40);
 
+    const note = phone ? `${PICKUP_ORDER_NOTE} Contact: ${phone}` : PICKUP_ORDER_NOTE;
+
     const res = await crm('/cart/validate', {
       method: 'POST',
       body: {
-        employee: { email: employee.email },
+        employee: {
+          email: employee.email,
+          ...(employee.name ? { name: employee.name } : {}),
+          ...(phone ? { phone } : {}),
+        },
         lines,
-        phone,
-        note: PICKUP_ORDER_NOTE,
+        note,
         payment_method: 'cash',
       },
     });
