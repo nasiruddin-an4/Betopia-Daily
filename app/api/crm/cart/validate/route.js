@@ -1,6 +1,6 @@
 import { crm, resolveLines, errorResponse } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
-import { PICKUP_METHOD, PICKUP_POINT } from '@/lib/order-fulfillment';
+import { PICKUP_ORDER_NOTE } from '@/lib/order-fulfillment';
 
 // POST /api/crm/cart/validate  { lines: [{ slug, variant_id?, quantity }], phone }
 // Live prices, tax and totals from the CRM; nothing is saved.
@@ -14,10 +14,10 @@ export async function POST(request) {
     const res = await crm('/cart/validate', {
       method: 'POST',
       body: {
+        employee: { email: employee.email },
         lines,
-        guest: { name: employee.name, email: employee.email, ...(phone ? { phone } : {}) },
-        address: PICKUP_POINT,
-        shipping_method: PICKUP_METHOD,
+        phone,
+        note: PICKUP_ORDER_NOTE,
         payment_method: 'cash',
       },
     });

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { crm, mapOrder, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
-import { PICKUP_METHOD, PICKUP_POINT } from '@/lib/order-fulfillment';
+import { PICKUP_METHOD, PICKUP_ORDER_NOTE, PICKUP_POINT } from '@/lib/order-fulfillment';
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
@@ -23,10 +23,10 @@ export async function POST(request) {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
       body: {
+        employee: { email: employee.email },
         lines,
-        guest: { name: employee.name, email: employee.email, phone },
-        address: PICKUP_POINT,
-        shipping_method: PICKUP_METHOD,
+        phone,
+        note: PICKUP_ORDER_NOTE,
         payment_method: 'cash',
       },
     });
