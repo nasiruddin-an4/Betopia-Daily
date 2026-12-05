@@ -21,14 +21,17 @@ export const useOrderStore = create(
 
       fetchOrders: async () => {
         const email = useUserStore.getState().user?.email;
-        const refs = get().placed.filter((p) => p.email === email).map(({ reference, phone }) => ({ reference, phone }));
-        if (!refs.length) return set({ orders: [] });
+        if (!email) return set({ orders: [] });
 
         const t = await token();
         if (!t) return;
         set({ isLoading: true });
-        const res = await api.lookupOrders(t, refs);
-        set({ orders: res?.success ? res.data || [] : get().orders, isLoading: false });
+        try {
+          const res = await api.getOrders();
+          set({ orders: res?.success ? res.data || [] : get().orders, isLoading: false });
+        } catch {
+          set({ isLoading: false });
+        }
       },
 
       /** Live subtotal / tax / total from the CRM. Returns { totals } or { error }. */

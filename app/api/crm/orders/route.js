@@ -1,9 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { crm, mapOrder, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
+import { crm, mapOrder, fetchEmployeeOrders, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 import { PICKUP_METHOD, PICKUP_ORDER_NOTE, PICKUP_POINT } from '@/lib/order-fulfillment';
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
+
+// GET /api/crm/orders — returns all orders placed by the signed-in employee
+export async function GET(request) {
+  try {
+    const employee = await getEmployee(request);
+    const orders = await fetchEmployeeOrders(employee.email);
+    return Response.json({ success: true, data: orders });
+  } catch (err) {
+    return err instanceof AuthError ? authErrorResponse(err) : errorResponse(err);
+  }
+}
 
 // POST /api/crm/orders  { lines: [{ slug, variant_id?, quantity }], phone, idempotency_key }
 // Places a pickup order paid in cash at collection under the SSO-verified employee.

@@ -80,110 +80,51 @@ export default function CheckoutPage() {
   };
 
   if (orderSuccess) {
+    const orderNumber = orderSuccess.order_number || orderSuccess.order_id || 'Pending';
+
     return (
-      <div className="max-w-7xl mx-auto px-4 animate-in fade-in zoom-in duration-500">
-        <div className="bg-white rounded-2xl p-10 sm:p-12 shadow-2xl shadow-gray-200/50 border border-gray-100">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-
-            {/* Left side: Success Message & Order Details */}
-            <div className="flex flex-col gap-10">
-              <div className="text-center lg:text-left">
-                <div className='flex items-center gap-4 mb-4'>
-                  <div className="w-16 h-16 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center shadow-inner shadow-amber-100 mx-auto lg:mx-0">
-                    <CheckCircle2 size={25} strokeWidth={2.5} />
-                  </div>
-
-                  <h1 className="text-4xl lg:text-5xl font-bold text-[#1c2135] tracking-tight">Order Placed!</h1>
-                </div>
-                <p className="text-gray-500 font-medium text-lg mb-8 max-w-md leading-relaxed mx-auto lg:mx-0">
-                  Your order <span className="font-bold text-black bg-amber-50 px-2 py-1 rounded-md">{orderSuccess.order_number || orderSuccess.order_id || 'Pending'}</span> has been placed. Pay in cash when you collect it from the pickup point.
-                </p>
-                <div className="flex items-start gap-3 bg-amber-50 p-4 rounded-xl border border-amber-100 text-left max-w-md mx-auto lg:mx-0">
-                  <MapPin size={18} className="text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-amber-700 mb-1">Pickup point</p>
-                    <p className="text-sm font-semibold text-[#1c2135]">{PICKUP_POINT}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Order Details (Left Side bottom) */}
-              <div className="bg-[#F4F5F9] p-8 rounded-[2rem] border border-gray-100 text-left">
-                <div className="flex items-center gap-3 mb-6">
-                  <ShoppingBag size={20} className="text-[#1c2135]" />
-                  <h3 className="font-bold text-xl text-[#1c2135]">Order Details</h3>
-                </div>
-
-                <div className="space-y-4 font-medium text-sm">
-                  <div className="flex justify-between py-3 border-b border-gray-200">
-                    <span className="text-gray-500">Order ID</span>
-                    <span className="text-[#1c2135] font-bold">{orderSuccess.order_number || orderSuccess.order_id || 'Pending'}</span>
-                  </div>
-                  <div className="flex justify-between py-3 border-b border-gray-200">
-                    <span className="text-gray-500">Date</span>
-                    <span className="text-[#1c2135] font-bold">
-                      {orderSuccess.created_at ? new Date(orderSuccess.created_at).toLocaleString() : new Date().toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-3 border-b border-gray-200">
-                    <span className="text-gray-500">Status</span>
-                    <span className="text-[#1c2135] font-bold capitalize">
-                      {orderSuccess.status || 'Pending'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-3 border-b border-gray-200">
-                    <span className="text-gray-500">Total Amount</span>
-                    <span className="text-[#1c2135] font-bold text-lg">
-                      ৳ {orderSuccess.total_amount ? parseFloat(orderSuccess.total_amount).toFixed(2) : subtotal.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <Link href="/profile" className="bg-white border-2 border-gray-100 hover:border-gray-200 text-[#1c2135] font-bold py-4 px-8 rounded-xl transition-all text-center">
-                  View Orders
-                </Link>
-                <Link href="/shop" className="bg-[#735EE0] hover:bg-[#624ed6] text-white font-bold py-4 px-8 rounded-xl transition-all shadow-lg shadow-[#735EE0]/30 text-center">
-                  Continue Shopping
-                </Link>
-              </div>
+      <div className="min-h-[60vh]">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-placed-title"
+        >
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gray-100 p-7 sm:p-8 text-center animate-in zoom-in-95 duration-200">
+            <div className="w-14 h-14 mx-auto mb-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center ring-8 ring-emerald-50/60">
+              <CheckCircle2 size={28} strokeWidth={2.5} />
             </div>
 
-            {/* Right side: Items Ordered */}
-            <div className="bg-[#F4F5F9] p-8 rounded-[2rem] border border-gray-100 text-left h-full flex flex-col">
-              <div className="flex items-center gap-3 mb-6">
-                <ShoppingBag size={20} className="text-[#1c2135]" />
-                <h3 className="font-bold text-xl text-[#1c2135]">Items Ordered</h3>
-              </div>
+            <h1 id="order-placed-title" className="text-2xl font-bold text-[#1c2135] tracking-tight mb-2">
+              Order Placed!
+            </h1>
+            <p className="text-sm text-gray-500 leading-relaxed mb-6">
+              Your order has been confirmed. Pay in cash when you collect it from the pickup point.
+            </p>
 
-              <div className="flex-1 flex flex-col">
-                {orderSuccess.items && orderSuccess.items.length > 0 ? (
-                  <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                    {orderSuccess.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-center bg-white p-4 rounded-xl border border-gray-100 shrink-0 shadow-sm">
-                        <div className="flex items-center gap-4">
-                          <div className="bg-gray-50 p-2.5 rounded-lg text-sm font-bold text-gray-500">
-                            {item.quantity}x
-                          </div>
-                          <div>
-                            <div className="text-[#1c2135] font-bold text-[15px] max-w-[200px] truncate">{item.product_name}</div>
-                            <div className="text-gray-400 text-xs mt-0.5">{item.unit || ''}</div>
-                          </div>
-                        </div>
-                        <div className="font-bold text-[#1c2135] text-[15px] shrink-0">
-                          ৳ {parseFloat(item.quantity * parseFloat(item.price || item.discounted_price)).toFixed(2)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center text-gray-400 py-10 font-medium">
-                    No items found for this order.
-                  </div>
-                )}
-              </div>
+            <div className="bg-gray-50 border border-gray-200/80 rounded-xl px-4 py-3.5 mb-7 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Order Number
+              </span>
+              <span className="text-base font-extrabold text-[#1c2135] tracking-wide">
+                {orderNumber}
+              </span>
             </div>
 
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link
+                href="/profile"
+                className="flex-1 bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-[#1c2135] font-semibold text-sm py-3 px-4 rounded-xl transition-colors text-center"
+              >
+                View Orders
+              </Link>
+              <Link
+                href="/shop"
+                className="flex-1 bg-[#FA8B24] hover:bg-[#E87A13] text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-md shadow-orange-500/20 transition-colors text-center"
+              >
+                Continue Shopping
+              </Link>
+            </div>
           </div>
         </div>
       </div>
