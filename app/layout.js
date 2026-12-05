@@ -17,7 +17,7 @@ export const metadata = {
     template: '%s | Betopia Daily'
   },
   description:
-    'Exclusive internal shop for Betopia Group employees. Sign in with Betopia SSO to browse available products and place Cash on Delivery orders.',
+    'Exclusive internal shop for Betopia Group employees. Sign in with Betopia SSO to browse products and place orders for pickup.',
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },

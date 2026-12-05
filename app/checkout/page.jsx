@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useCartStore } from '../../store/useCartStore';
 import { useUserStore } from '../../store/useUserStore';
 import { useOrderStore } from '../../store/useOrderStore';
-import { ArrowLeft, CheckCircle2, Truck, ShieldCheck, Mail, User, Phone, MapPin, ShoppingBag, Banknote } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MapPin, ShieldCheck, Mail, User, Phone, ShoppingBag, Banknote } from 'lucide-react';
 import Link from 'next/link';
+import { PICKUP_POINT, PICKUP_PAYMENT_LABEL } from '../../lib/order-fulfillment';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -29,8 +30,7 @@ export default function CheckoutPage() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    phone: '',
-    address: ''
+    phone: ''
   });
 
   useEffect(() => {
@@ -49,8 +49,7 @@ export default function CheckoutPage() {
       setFormData({
         fullName: user.name || '',
         email: user.email || (user.erp_employee_id ? `${user.erp_employee_id.toLowerCase()}@betopia.com` : ''),
-        phone: user.phone || '',
-        address: user.company_address || user.delivery_address || ''
+        phone: user.phone || ''
       });
     }
   }, [user]);
@@ -113,8 +112,15 @@ export default function CheckoutPage() {
                   <h1 className="text-4xl lg:text-5xl font-bold text-[#1c2135] tracking-tight">Order Placed!</h1>
                 </div>
                 <p className="text-gray-500 font-medium text-lg mb-8 max-w-md leading-relaxed mx-auto lg:mx-0">
-                  Your order <span className="font-bold text-black bg-amber-50 px-2 py-1 rounded-md">{orderSuccess.order_number || orderSuccess.order_id || 'Pending'}</span> has been successfully processed using {orderSuccess.payment_method || 'Cash on Delivery'}.
+                  Your order <span className="font-bold text-black bg-amber-50 px-2 py-1 rounded-md">{orderSuccess.order_number || orderSuccess.order_id || 'Pending'}</span> has been placed. Pay in cash when you collect it from the pickup point.
                 </p>
+                <div className="flex items-start gap-3 bg-amber-50 p-4 rounded-xl border border-amber-100 text-left max-w-md mx-auto lg:mx-0">
+                  <MapPin size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-amber-700 mb-1">Pickup point</p>
+                    <p className="text-sm font-semibold text-[#1c2135]">{PICKUP_POINT}</p>
+                  </div>
+                </div>
               </div>
 
               {/* Order Details (Left Side bottom) */}
@@ -266,15 +272,15 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Delivery Details Block */}
+          {/* Pickup Details Block */}
           <div className="bg-white rounded-[1.5rem] p-8 shadow-sm border border-gray-100">
             <div className="flex items-start gap-4 mb-8">
               <div className="w-12 h-12 bg-[#1c2135] rounded-2xl flex items-center justify-center text-white shrink-0">
-                <Truck size={20} />
+                <MapPin size={20} />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-[#1c2135]">Delivery Details</h2>
-                <p className="text-sm text-gray-400 font-medium">Where should we deliver your order?</p>
+                <h2 className="text-xl font-bold text-[#1c2135]">Pickup Details</h2>
+                <p className="text-sm text-gray-400 font-medium">Collect your order from this pickup point</p>
               </div>
             </div>
 
@@ -348,25 +354,13 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Full Address</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 pt-4 pointer-events-none text-gray-400 z-10">
-                    <MapPin size={16} />
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Pickup Point</label>
+                <div className="flex items-start gap-3 w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-4 text-sm font-bold text-[#1c2135]">
+                  <MapPin size={17} className="text-[#735EE0] shrink-0 mt-0.5" />
+                  <div>
+                    <p>{PICKUP_POINT}</p>
+                    <p className="text-xs font-medium text-gray-500 mt-2">After your order is processed, pick it up from this location.</p>
                   </div>
-                  {user?.company_address || user?.delivery_address ? (
-                    <div className="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3.5 pl-11 text-sm font-bold text-gray-500 cursor-not-allowed flex items-start min-h-[96px]">
-                      {user.company_address || user.delivery_address}
-                    </div>
-                  ) : (
-                    <textarea
-                      required
-                      value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                      placeholder="House, Road, Area, City, District"
-                      rows={3}
-                      className="w-full bg-[#F6F7FB] border border-transparent rounded-xl px-4 py-3.5 pl-11 text-sm font-medium focus:outline-none focus:border-[#735EE0] focus:bg-white transition-all resize-none text-[#1c2135]"
-                    />
-                  )}
                 </div>
               </div>
             </div>
@@ -387,19 +381,19 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-[#1c2135]">Payment Method</h2>
-                  <p className="text-sm text-gray-400 font-medium">Pay in cash when your order arrives</p>
+                  <p className="text-sm text-gray-400 font-medium">Pay in cash when you collect your order</p>
                 </div>
               </div>
 
               <div className="space-y-4 mb-8">
-                {/* Cash on Delivery (only payment method) */}
+                {/* Cash payment is collected at the pickup point. */}
                 <div className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-[#FFB800] bg-[#FFB800]/5 text-left">
                   <div className="w-5 h-5 rounded-full border-2 border-[#FFB800] flex items-center justify-center shrink-0">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
                   </div>
                   <div className="flex-1">
-                    <div className="font-bold text-[#1c2135] text-sm mb-0.5">Cash on Delivery</div>
-                    <div className="text-[11px] text-gray-400 font-medium">Pay in cash when you receive your order</div>
+                    <div className="font-bold text-[#1c2135] text-sm mb-0.5">{PICKUP_PAYMENT_LABEL}</div>
+                    <div className="text-[11px] text-gray-400 font-medium">Pay in cash when you collect your order</div>
                   </div>
                   <Banknote size={22} className="text-[#FFB800] shrink-0" />
                 </div>
@@ -408,7 +402,7 @@ export default function CheckoutPage() {
               <div className="flex items-start gap-3 bg-[#F0FDF4] p-4 rounded-xl border border-green-100">
                 <ShieldCheck size={18} className="text-green-600 shrink-0 mt-0.5" />
                 <p className="text-[11px] text-green-700 font-medium leading-relaxed">
-                  All transactions are encrypted and secure. Your details are never shared.
+                  Collect your order from the pickup point above. Payment is due in cash at collection.
                 </p>
               </div>
             </div>

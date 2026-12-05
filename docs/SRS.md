@@ -25,10 +25,10 @@ Betopia Daily is an internal zero-margin e-commerce platform enabling Betopia Gr
 | Rule | Details |
 |---|---|
 | **User Authentication** | ID-based login verified against ERP system. Only Betopia employees can access. |
-| **Payment Methods** | Salary Credit (deducted from salary) or bKash |
+| **Payment Method** | Cash, paid when the customer collects the order |
 | **MOQ & Max Order** | Products can have Minimum Order Quantity (MOQ) and Maximum Order Quantity constraints |
 | **Demand-Based Orders** | Items (e.g., beef) use 6-day demand windows. Orders placed before 5:30 PM deliver next business day; after 5:30 PM deliver 2+ days later |
-| **Delivery** | Office address only. Vendors deliver to Betopia office headquarters. |
+| **Fulfillment** | Pickup only at Lotus Kamal Tower-2, Level 6, 59 & 61, South Avenue, Gulshan Ave, Dhaka 1212. Customers collect and pay for orders at this point. |
 
 ---
 
@@ -101,9 +101,9 @@ Betopia Daily is an internal zero-margin e-commerce platform enabling Betopia Gr
 
 #### 3.3.2 Checkout Process
 - Review order summary
-- Select payment method: Salary Credit or bKash
+- Payment method: Cash at pickup
 - Apply promo code (future feature)
-- Confirm delivery address: Auto-filled (office address)
+- Confirm pickup point: Lotus Kamal Tower-2, Level 6, 59 & 61, South Avenue, Gulshan Ave, Dhaka 1212
 - Final confirmation: Review and submit order
 - **Developer Owner:** Rabbi (Frontend)
 

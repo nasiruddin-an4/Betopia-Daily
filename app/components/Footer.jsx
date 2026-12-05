@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="flex flex-col items-center md:items-start gap-2">
           <img src="/mainLogo.svg" alt="Betopia Daily" className="h-8 w-auto brightness-0 invert" />
           <p className="text-xs text-slate-400">
-            Internal shop for Betopia Group employees · Cash on Delivery
+            Internal shop for Betopia Group employees · Cash at Pickup
           </p>
         </div>
 

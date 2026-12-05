@@ -481,7 +481,9 @@ export default function ProfilePage() {
                                     )}
 
                                     <div>
-                                      <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Shipping address</h4>
+                                      <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+                                        {order.shipping_method?.toLowerCase().includes('pickup') ? 'Pickup point' : 'Shipping address'}
+                                      </h4>
                                       <p className="text-xs font-bold text-gray-800 leading-relaxed">{order.delivery_address || order.user?.company_address || 'Not specified'}</p>
                                     </div>
                                     <div>
@@ -494,7 +496,7 @@ export default function ProfilePage() {
                                     </div>
                                     <div>
                                       <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Payment method</h4>
-                                      <p className="text-xs font-bold text-gray-800 capitalize">{order.payment_method || 'Cash on Delivery'}</p>
+                                      <p className="text-xs font-bold text-gray-800 capitalize">{order.payment_method || 'Cash at Pickup'}</p>
                                     </div>
 
                                     {/* Items mini-list inside expansion */}
