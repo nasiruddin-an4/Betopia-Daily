@@ -4,15 +4,14 @@ import { useEffect, useState } from 'react';
 import { Phone } from 'lucide-react';
 
 const SHOP_CONTACTS = [
-  { name: 'Tahmid Jawwad', phone: '01347525001' },
-  { name: 'Rayhan Hossain Badhon', phone: '01332840848' },
-  { name: 'Noor', phone: '01335241639' },
-  { name: 'Hafijur Rahman Tonmay', phone: '01332840949' },
-  { name: 'Mahabub Morshed', phone: '01332840846' },
-  { name: 'Imran (Warehouse)', phone: '01332840729' },
-  { name: 'D.M. Ajmain Shahriar', phone: '01332840948' },
-  { name: 'Riyad Hossain', phone: '01402684847' },
-  { name: 'Mahmudul Hasan', phone: '01623838345' },
+  { name: 'Rayhan Hossain Badhon', phone: '01332840848', branch: 'Ambon Complex' },
+  { name: 'Noor', phone: '01335241639', branch: 'Ambon Complex' },
+  { name: 'Hafijur Rahman Tonmay', phone: '01332840949', branch: 'Joypurhat Tower' },
+  { name: 'Mahabub Morshed', phone: '01332840846', branch: 'SMT-Police Park' },
+  { name: 'Imran', phone: '01332840729', branch: 'Warehouse' },
+  { name: 'D.M. Ajmain Shahriar', phone: '01332840948', branch: 'Aqua Tower' },
+  { name: 'Riyad Hossain', phone: '01402684847', branch: 'Daisy Garden' },
+  { name: 'Mahmudul Hasan', phone: '01623838345', branch: 'Medona Tower' },
 ];
 
 export default function OrderConfirmation({ order }) {
@@ -59,6 +58,16 @@ export default function OrderConfirmation({ order }) {
 
   if (String(order?.erp_status || order?.status || '').toLowerCase() !== 'new') return null;
 
+  const pickupNames = new Set(
+    (Array.isArray(order?.pickup_points) ? order.pickup_points : [])
+      .map((point) => String(point?.name || '').trim())
+      .filter(Boolean)
+  );
+  const matchingContacts = pickupNames.size
+    ? SHOP_CONTACTS.filter((contact) => pickupNames.has(contact.branch))
+    : [];
+  const visibleContacts = matchingContacts.length ? matchingContacts : SHOP_CONTACTS;
+
   let countdown = 'Loading countdown…';
   if (secondsLeft === -1) countdown = 'Deadline unavailable';
   else if (secondsLeft === 0) countdown = 'Time is up';
@@ -78,14 +87,14 @@ export default function OrderConfirmation({ order }) {
         <p className="mt-1 text-amber-800">The ERP will update the order status shortly. Refresh My Orders for the latest status.</p>
       )}
       <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {SHOP_CONTACTS.map((contact) => (
+        {visibleContacts.map((contact) => (
           <li key={contact.phone}>
             <a
               href={`tel:${contact.phone}`}
               className="inline-flex items-center gap-2 font-medium text-[#1c2135] underline decoration-amber-400 underline-offset-2"
             >
               <Phone size={14} aria-hidden="true" />
-              {contact.name}: {contact.phone}
+              {contact.name}: {contact.phone} <span className="text-xs text-amber-800">({contact.branch})</span>
             </a>
           </li>
         ))}
