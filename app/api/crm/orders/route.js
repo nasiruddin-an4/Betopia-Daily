@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { crm, mapOrder, fetchEmployeeOrders, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
-import { PICKUP_METHOD, PICKUP_ORDER_NOTE, PICKUP_POINT } from '@/lib/order-fulfillment';
+import { PICKUP_METHOD } from '@/lib/order-fulfillment';
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
@@ -30,8 +30,6 @@ export async function POST(request) {
     const lines = await resolveLines(body.lines);
     const idempotencyKey = IDEMPOTENCY_RE.test(body.idempotency_key || '') ? body.idempotency_key : `bd-${randomUUID()}`;
 
-    const orderNote = `${PICKUP_ORDER_NOTE} Contact: ${phone}`;
-
     const res = await crm('/orders', {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
@@ -42,7 +40,7 @@ export async function POST(request) {
           phone,
         },
         lines,
-        note: orderNote,
+        phone,
         payment_method: 'cash',
       },
     });
@@ -53,7 +51,6 @@ export async function POST(request) {
       success: true,
       data: {
         ...order,
-        delivery_address: order.delivery_address || PICKUP_POINT,
         shipping_method: order.shipping_method || PICKUP_METHOD,
         lookup_phone: phone,
       },

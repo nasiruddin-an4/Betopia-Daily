@@ -7,13 +7,15 @@ import { useUserStore } from '../../store/useUserStore';
 import { useOrderStore } from '../../store/useOrderStore';
 import { ArrowLeft, CheckCircle2, MapPin, ShieldCheck, Mail, User, Phone, ShoppingBag, Banknote } from 'lucide-react';
 import Link from 'next/link';
-import { PICKUP_POINT, PICKUP_PAYMENT_LABEL } from '../../lib/order-fulfillment';
+import { PICKUP_PAYMENT_LABEL } from '../../lib/order-fulfillment';
+import OrderConfirmation from '../../components/OrderConfirmation';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, getCartTotal, clearCart } = useCartStore();
   const { user, isAuthenticated } = useUserStore();
   const placeOrder = useOrderStore((state) => state.placeOrder);
+  const validateCart = useOrderStore((state) => state.validateCart);
 
   // One key per checkout: if the request is retried, the CRM won't create a second order
   const [idempotencyKey] = useState(() =>
@@ -22,6 +24,10 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [pickupPoints, setPickupPoints] = useState([]);
+  const [pickupLoading, setPickupLoading] = useState(true);
+  const [pickupError, setPickupError] = useState('');
+  const [validationAttempt, setValidationAttempt] = useState(0);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -50,6 +56,30 @@ export default function CheckoutPage() {
       });
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!mounted || !isAuthenticated || items.length === 0) return undefined;
+
+    let active = true;
+    validateCart(items, checkoutPhone).then(({ totals, error }) => {
+      if (!active) return;
+      if (error) {
+        setPickupError(error);
+      } else {
+        setPickupError('');
+        setPickupPoints(totals?.pickup_points || []);
+      }
+      setPickupLoading(false);
+    }).catch((error) => {
+      if (!active) return;
+      setPickupError(error?.message || 'Could not load pickup locations.');
+      setPickupLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [mounted, isAuthenticated, items, checkoutPhone, validateCart, validationAttempt]);
 
   const subtotal = getCartTotal();
   const total = subtotal;
@@ -81,6 +111,7 @@ export default function CheckoutPage() {
 
   if (orderSuccess) {
     const orderNumber = orderSuccess.order_number || orderSuccess.order_id || 'Pending';
+    const isCancelled = orderSuccess.erp_status === 'cancelled';
 
     return (
       <div className="min-h-[60vh]">
@@ -90,17 +121,39 @@ export default function CheckoutPage() {
           aria-modal="true"
           aria-labelledby="order-placed-title"
         >
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gray-100 p-7 sm:p-8 text-center animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-gray-100 p-7 sm:p-8 text-center animate-in zoom-in-95 duration-200">
             <div className="w-14 h-14 mx-auto mb-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center ring-8 ring-emerald-50/60">
               <CheckCircle2 size={28} strokeWidth={2.5} />
             </div>
 
             <h1 id="order-placed-title" className="text-2xl font-bold text-[#1c2135] tracking-tight mb-2">
-              Order Placed!
+              {isCancelled ? 'Order Cancelled' : 'Order Placed!'}
             </h1>
             <p className="text-sm text-gray-500 leading-relaxed mb-6">
-              Your order has been confirmed. Pay in cash when you collect it from the pickup point.
+              {isCancelled
+                ? orderSuccess.cancel_reason || 'This order has been cancelled.'
+                : orderSuccess.erp_status === 'new'
+                ? 'Your order is waiting for confirmation. Pay in cash when you collect it.'
+                : 'Your order has been placed. Pay in cash when you collect it.'}
             </p>
+
+            <div className="mb-5 text-left">
+              {orderSuccess.erp_status === 'new' && <OrderConfirmation order={orderSuccess} />}
+            </div>
+
+            {orderSuccess.pickup_points?.length > 0 && (
+              <div className="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-4 text-left">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500">Pickup locations</p>
+                <ul className="space-y-2 text-sm text-[#1c2135]">
+                  {orderSuccess.pickup_points.map((point) => (
+                    <li key={point.code || point.name}>
+                      <span className="font-semibold">{point.name}</span>
+                      {point.address && <span className="block text-xs text-gray-500">{point.address}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="bg-gray-50 border border-gray-200/80 rounded-xl px-4 py-3.5 mb-7 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -205,7 +258,7 @@ export default function CheckoutPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-[#1c2135]">Pickup Details</h2>
-                <p className="text-sm text-gray-400 font-medium">Collect your order from this pickup point</p>
+                <p className="text-sm text-gray-400 font-medium">Your products may be collected from different branches</p>
               </div>
             </div>
 
@@ -279,14 +332,40 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Pickup Point</label>
-                <div className="flex items-start gap-3 w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-4 text-sm font-bold text-[#1c2135]">
-                  <MapPin size={17} className="text-[#735EE0] shrink-0 mt-0.5" />
-                  <div>
-                    <p>{PICKUP_POINT}</p>
-                    <p className="text-xs font-medium text-gray-500 mt-2">After your order is processed, pick it up from this location.</p>
+                <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Pickup Points</label>
+                {pickupLoading ? (
+                  <p className="rounded-xl bg-gray-50 px-4 py-4 text-sm text-gray-500">Checking pickup locations…</p>
+                ) : pickupError ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800">
+                    <p>Pickup locations could not be loaded: {pickupError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickupLoading(true);
+                        setPickupError('');
+                        setValidationAttempt((attempt) => attempt + 1);
+                      }}
+                      className="mt-2 font-bold underline underline-offset-2"
+                    >
+                      Try again
+                    </button>
                   </div>
-                </div>
+                ) : pickupPoints.length ? (
+                  <ul className="space-y-2 rounded-xl border border-gray-100 bg-gray-50 px-4 py-4 text-sm text-[#1c2135]">
+                    {pickupPoints.map((point) => (
+                      <li key={point.code || point.name} className="flex items-start gap-3">
+                        <MapPin size={17} className="mt-0.5 shrink-0 text-[#735EE0]" />
+                        <span>
+                          <span className="font-bold">{point.name}</span>
+                          {point.address && <span className="block text-xs font-medium text-gray-500">{point.address}</span>}
+                        </span>
+                      </li>
+                    ))}
+                    <li className="pt-1 text-xs font-medium text-gray-500">Collect each product from its listed branch.</li>
+                  </ul>
+                ) : (
+                  <p className="rounded-xl bg-gray-50 px-4 py-4 text-sm text-gray-500">No pickup locations were returned for this cart.</p>
+                )}
               </div>
             </div>
           </div>

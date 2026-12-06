@@ -343,6 +343,18 @@ export default function ProductDetailsPage() {
             {product.unit && <p className="text-sm text-gray-500 mt-1">Per {product.unit}</p>}
           </div>
 
+          {product.pickup_point && (
+            <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
+              <Building2 size={17} className="mt-0.5 shrink-0 text-brand-bright-orange" />
+              <p>
+                <span className="font-semibold">Pickup: {product.pickup_point.name}</span>
+                {product.pickup_point.address && (
+                  <span className="mt-1 block text-xs text-gray-500">{product.pickup_point.address}</span>
+                )}
+              </p>
+            </div>
+          )}
+
           {/* Quantity + actions */}
           <div className="space-y-3 mb-6">
             <div className="flex items-center gap-4">

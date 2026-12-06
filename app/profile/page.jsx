@@ -10,10 +10,12 @@ import {
   Banknote,
   ShoppingBag,
   Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { useUserStore } from '../../store/useUserStore';
 import { useOrderStore } from '../../store/useOrderStore';
-import { PICKUP_PAYMENT_LABEL, PICKUP_POINT } from '../../lib/order-fulfillment';
+import { PICKUP_PAYMENT_LABEL } from '../../lib/order-fulfillment';
+import OrderConfirmation from '../../components/OrderConfirmation';
 
 function statusBadgeClass(status = '') {
   const s = status.toLowerCase();
@@ -83,6 +85,15 @@ export default function ProfilePage() {
               className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#FA8B24] focus:ring-4 focus:ring-[#FA8B24]/10 outline-none transition-all"
             />
           </div>
+          <button
+            type="button"
+            onClick={fetchOrders}
+            disabled={isLoading}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+          >
+            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
         </div>
 
         {/* Content */}
@@ -153,7 +164,7 @@ export default function ProfilePage() {
                               order.status
                             )}`}
                           >
-                            {order.status}
+                            {order.erp_status === 'new' ? 'Awaiting confirmation' : order.status}
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1 truncate">
@@ -173,8 +184,17 @@ export default function ProfilePage() {
                     </div>
                   </button>
 
+                  <div className="mt-4">
+                    <OrderConfirmation order={order} />
+                  </div>
+
                   {isExpanded && (
                     <div className="mt-4 ml-2 sm:ml-9 rounded-xl bg-gray-50 border border-gray-200/80 p-4 sm:p-5 space-y-4">
+                      {order.cancel_reason && (
+                        <p className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+                          Cancellation reason: {order.cancel_reason}
+                        </p>
+                      )}
                       {/* Items */}
                       {order.items?.length > 0 && (
                         <div className="space-y-2.5">
@@ -222,9 +242,18 @@ export default function ProfilePage() {
                           <MapPin size={15} className="text-[#FA8B24] shrink-0 mt-0.5" />
                           <div>
                             <p className="font-bold text-gray-700">Pickup Point</p>
-                            <p className="text-gray-500 mt-0.5">
-                              {order.delivery_address || PICKUP_POINT}
-                            </p>
+                            {order.pickup_points?.length ? (
+                              <ul className="mt-0.5 space-y-1">
+                                {order.pickup_points.map((point) => (
+                                  <li key={point.code || point.name}>
+                                    <span className="font-medium">{point.name}</span>
+                                    {point.address && <span className="block text-gray-500">{point.address}</span>}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-gray-500 mt-0.5">{order.delivery_address || 'Pickup location unavailable'}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-start gap-2.5 text-xs text-gray-600">
