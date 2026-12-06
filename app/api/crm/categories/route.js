@@ -1,8 +1,7 @@
-import { crm, mapCategory, errorResponse } from '@/lib/server/crm';
+import { crm, fetchAllCrmProducts, isProductInStock, mapCategory, errorResponse } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 
-// The CRM category list has no product counts, so count each category with a
-// 1-item product query. Cached briefly because the home page asks on every visit.
+// Count only in-stock products per category so categories with zero available items stay hidden
 const TTL_MS = 60 * 1000;
 let cached = null;
 
@@ -10,8 +9,8 @@ async function loadCategories() {
   const { data = [] } = await crm('/categories');
   const counts = await Promise.all(
     data.map((c) =>
-      crm(`/products?per_page=1&category=${encodeURIComponent(c.slug)}`)
-        .then((r) => r.pagination?.total ?? 0)
+      fetchAllCrmProducts({ category: c.slug })
+        .then((items) => items.filter(isProductInStock).length)
         .catch(() => null)
     )
   );

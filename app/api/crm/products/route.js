@@ -1,4 +1,4 @@
-import { crm, mapProduct, errorResponse } from '@/lib/server/crm';
+import { fetchAllCrmProducts, isProductInStock, mapProduct, errorResponse } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 
 // Storefront sort names -> CRM sort names
@@ -9,6 +9,22 @@ const SORTS = {
   name: 'name_asc',
 };
 
+// Brief in-memory cache so infinite scroll & search stay fast while hiding out-of-stock items accurately
+const TTL_MS = 15 * 1000;
+const queryCache = new Map(); // cacheKey -> { items, expires }
+
+async function getInStockProducts({ q, category, sort }) {
+  const key = JSON.stringify({ q, category, sort });
+  const hit = queryCache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.items;
+
+  const rawItems = await fetchAllCrmProducts({ q, category, sort });
+  const inStockItems = rawItems.filter(isProductInStock).map(mapProduct);
+  queryCache.set(key, { items: inStockItems, expires: Date.now() + TTL_MS });
+  if (queryCache.size > 100) queryCache.delete(queryCache.keys().next().value);
+  return inStockItems;
+}
+
 // GET /api/crm/products?search=&category=&page=1&page_size=20&sort=price_low&all=true
 export async function GET(request) {
   try {
@@ -16,46 +32,25 @@ export async function GET(request) {
     const sp = new URL(request.url).searchParams;
     const fetchAll = sp.get('all') === 'true' || sp.get('all') === '1';
     const page = Math.max(1, parseInt(sp.get('page')) || 1);
-    const perPage = fetchAll ? 100 : Math.min(100, Math.max(1, parseInt(sp.get('page_size')) || 24));
+    const perPage = Math.min(100, Math.max(1, parseInt(sp.get('page_size')) || 24));
 
-    const buildQuery = (pageNum) => {
-      const qs = new URLSearchParams({ page: String(pageNum), per_page: String(perPage) });
-      const search = (sp.get('search') || '').trim();
-      const category = (sp.get('category') || '').trim();
-      const sort = SORTS[sp.get('sort')];
-      if (search) qs.set('q', search); // the CRM's search parameter is `q`
-      if (category) qs.set('category', category);
-      if (sort) qs.set('sort', sort);
-      return qs;
-    };
+    const q = (sp.get('search') || '').trim();
+    const category = (sp.get('category') || '').trim();
+    const sort = SORTS[sp.get('sort')] || '';
 
-    const firstRes = await crm(`/products?${buildQuery(fetchAll ? 1 : page)}`);
-    let rawItems = firstRes.data || [];
-    const total = firstRes.pagination?.total ?? rawItems.length;
-
-    if (fetchAll && total > perPage) {
-      const totalPages = Math.ceil(total / perPage);
-      const rest = await Promise.all(
-        Array.from({ length: totalPages - 1 }, (_, i) => crm(`/products?${buildQuery(i + 2)}`))
-      );
-      const seen = new Set(rawItems.map((p) => p.id));
-      for (const res of rest) {
-        for (const p of res.data || []) {
-          if (!seen.has(p.id)) {
-            seen.add(p.id);
-            rawItems.push(p);
-          }
-        }
-      }
-    }
+    const inStockItems = await getInStockProducts({ q, category, sort });
+    const total = inStockItems.length;
+    const data = fetchAll
+      ? inStockItems
+      : inStockItems.slice((page - 1) * perPage, page * perPage);
 
     return Response.json({
       success: true,
-      data: rawItems.map(mapProduct),
+      data,
       meta: {
         count: total,
-        page: fetchAll ? 1 : firstRes.pagination?.page ?? page,
-        page_size: fetchAll ? rawItems.length : firstRes.pagination?.per_page ?? perPage,
+        page: fetchAll ? 1 : page,
+        page_size: fetchAll ? data.length : perPage,
       },
     });
   } catch (err) {
