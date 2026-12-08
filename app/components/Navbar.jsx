@@ -3,11 +3,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCartStore } from "../../store/useCartStore";
 import { useUserStore } from "../../store/useUserStore";
 import { useSidebarStore } from "../../store/useSidebarStore";
 import {
-  ShoppingCart,
   User,
   LogOut,
   Search,
@@ -34,20 +32,17 @@ import {
   Shield,
   MapPin,
 } from "lucide-react";
-import CartSidebar from "../../components/CartSidebar";
 import LoginModal from "./LoginModal";
 import SearchBox from "./SearchBox";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { items } = useCartStore();
   const { user, isAuthenticated, logout, isAdmin } = useUserStore();
-  const { isCartOpen, openCart, closeCart, isLoginModalOpen, openLoginModal, closeLoginModal } = useSidebarStore();
+  const { isLoginModalOpen, openLoginModal, closeLoginModal } = useSidebarStore();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const dropdownRef = useRef(null);
-  const cartCount = items.reduce((acc, item) => acc + item.quantity, 0);
   const userIsAdmin = isAdmin();
 
   // Close dropdowns when clicking outside
@@ -97,19 +92,6 @@ export default function Navbar() {
               {isAuthenticated && user ? (
                 <div className="flex items-center gap-1 sm:gap-3">
                   {/* Cart Toggle Button */}
-                  <button
-                    onClick={openCart}
-                    id="cart-trigger"
-                    className="p-2 text-gray-700 hover:text-[#0D9488] transition-all relative flex items-center"
-                  >
-                    <ShoppingCart size={22} />
-                    {cartCount > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm">
-                        {cartCount}
-                      </span>
-                    )}
-                  </button>
-
                   <div className="h-6 w-px bg-gray-200 mx-1 hidden sm:block"></div>
 
                   {/* User Profile Button - Icon + First Name with Dropdown */}
@@ -202,19 +184,6 @@ export default function Navbar() {
               ) : (
                 <div className="flex items-center gap-1 sm:gap-3">
                   {/* Cart Toggle Button for Unauthenticated */}
-                  <button
-                    onClick={openCart}
-                    id="cart-trigger-unauth"
-                    className="p-2 text-gray-700 hover:text-[#0D9488] transition-all relative flex items-center"
-                  >
-                    <ShoppingCart size={22} />
-                    {cartCount > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm">
-                        {cartCount}
-                      </span>
-                    )}
-                  </button>
-
                   <div className="flex items-center">
                     <button onClick={openLoginModal} className="bg-brand-bright-orange hover:bg-brand-coral text-white font-medium py-2 px-4 sm:px-6 rounded-lg text-sm transition-colors">
                       Login
@@ -288,8 +257,6 @@ export default function Navbar() {
             <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
               <Link href="/" className="font-medium text-gray-700 hover:text-[#0D9488] transition-colors" onClick={() => setIsMenuOpen(false)}>Home</Link>
               <Link href="/shop" className="font-medium text-gray-700 hover:text-[#0D9488] transition-colors" onClick={() => setIsMenuOpen(false)}>Shop</Link>
-              <button onClick={() => { setIsMenuOpen(false); openCart(); }} className="font-medium text-gray-700 hover:text-[#0D9488] text-left transition-colors">View Cart</button>
-
               {user && (
                 <>
                   {profileMenuItems.map((item) => (
@@ -315,7 +282,6 @@ export default function Navbar() {
           </div>
         </div>
       </nav>
-      <CartSidebar isOpen={isCartOpen} onClose={closeCart} />
       <LoginModal isOpen={isLoginModalOpen} onClose={closeLoginModal} />
     </>
   );

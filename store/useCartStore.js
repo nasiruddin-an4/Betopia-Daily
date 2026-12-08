@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useUserStore } from './useUserStore';
 import { useSidebarStore } from './useSidebarStore';
+import { ORDERING_ENABLED } from '../lib/store-config';
 
 // The cart lives in the browser. Prices and stock are re-checked by the CRM at checkout.
 
@@ -33,6 +34,9 @@ export const useCartStore = create(
       initCart: async () => {},
 
       addItem: async (product, quantity = 1) => {
+        if (!ORDERING_ENABLED) {
+          return { success: false, error: 'Ordering is currently unavailable.' };
+        }
         if (!useUserStore.getState().isAuthenticated) {
           useSidebarStore.getState().openLoginModal();
           return { success: false, error: 'Not authenticated' };

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { crm, mapOrder, fetchEmployeeOrders, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
 import { PICKUP_METHOD } from '@/lib/order-fulfillment';
+import { ORDERING_ENABLED } from '@/lib/store-config';
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
@@ -20,6 +21,13 @@ export async function GET(request) {
 // Places a pickup order paid in cash at collection under the SSO-verified employee.
 // The CRM holds the quantity immediately; its team confirms and processes the order.
 export async function POST(request) {
+  if (!ORDERING_ENABLED) {
+    return Response.json(
+      { success: false, message: 'Ordering is currently unavailable.' },
+      { status: 503 },
+    );
+  }
+
   try {
     const employee = await getEmployee(request);
     const body = await request.json().catch(() => ({}));

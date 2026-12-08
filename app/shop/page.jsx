@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { Search, Filter, ShoppingBag, Minus, Plus } from 'lucide-react';
+import { Search, Filter, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api } from '../../lib/api';
-import { useCartStore } from '../../store/useCartStore';
-import { useSidebarStore } from '../../store/useSidebarStore';
 
 export default function ShopPage() {
   return (
@@ -33,9 +31,6 @@ function ShopContent({ searchParams }) {
 
   const [isCategoryOpen, setIsCategoryOpen] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-
-  const addItem = useCartStore((state) => state.addItem);
-  const openCart = useSidebarStore((state) => state.openCart);
 
   // Fetch categories
   useEffect(() => {
@@ -129,6 +124,9 @@ function ShopContent({ searchParams }) {
 
   return (
     <div className="pb-8 space-y-6 sm:space-y-8">
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Browse products and prices. Ordering is currently unavailable.
+      </p>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Sidebar Filters */}
         <div className="hidden lg:block lg:col-span-3">
@@ -237,23 +235,6 @@ function ShopContent({ searchParams }) {
                           ) : <div className="h-3.5"></div>}</span>
                         </div>
 
-                        <div className="mt-auto">
-                          <button
-                            onClick={() => {
-                              addItem({
-                                ...product,
-                                product_id: product.id || product.slug,
-                                unit_price: parseFloat(product.discounted_price) || parseFloat(product.price) || 0,
-                                selected_unit: product.unit || '',
-                                image_url: product.first_image || (product.images?.[0]?.image) || '/placeholder.png',
-                              }, 1);
-                              openCart();
-                            }}
-                            className="w-full bg-brand-bright-orange hover:bg-brand-coral text-white text-xs font-bold py-2.5 rounded-md flex items-center justify-center gap-1.5 transition-colors"
-                          >
-                            <ShoppingBag size={14} /> Add to Bag
-                          </button>
-                        </div>
                       </div>
                     </div>
                   );

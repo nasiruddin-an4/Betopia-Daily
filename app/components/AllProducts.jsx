@@ -3,9 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { ShoppingCart, ChevronDown, Loader2, LayoutGrid, List } from 'lucide-react';
-import { useCartStore } from '../../store/useCartStore';
-import { useSidebarStore } from '../../store/useSidebarStore';
+import { ChevronDown, Loader2, LayoutGrid, List } from 'lucide-react';
 
 // Products load in pages as the visitor scrolls, so every product is reachable on the home page
 const PAGE_SIZE = 24;
@@ -21,8 +19,6 @@ export default function AllProducts() {
   const [loadError, setLoadError] = useState(false);
   const requestId = useRef(0); // ignore responses for filters that are no longer selected
   const sentinelRef = useRef(null);
-  const addItem = useCartStore((state) => state.addItem);
-  const openCart = useSidebarStore((state) => state.openCart);
 
   // Filters & view mode
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -123,6 +119,7 @@ export default function AllProducts() {
           <p className="text-sm sm:text-base text-gray-500 mt-1">
             {loading ? 'Discover our wide range of quality items for your daily needs.' : `${total} product${total === 1 ? '' : 's'}${selectedCategory ? ` in ${categories.find((c) => c.slug === selectedCategory)?.name || 'this category'}` : ''}`}
           </p>
+          <p className="text-sm text-gray-500 mt-2">Browsing only — ordering is currently unavailable.</p>
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 relative z-50">
@@ -270,20 +267,6 @@ export default function AllProducts() {
             const discount = parseFloat(product.discount_amount) || 0;
             const productImage = product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png');
 
-            const handleAddToCart = (e) => {
-              e.preventDefault();
-              const productToAdd = {
-                ...product,
-                product_id: product.id || product.slug,
-                unit_price: product.discounted_price ? parseFloat(product.discounted_price) : parseFloat(product.price) || 0,
-                image_url: productImage,
-                name: product.name,
-                unit: product.unit,
-              };
-              addItem(productToAdd, 1);
-              openCart();
-            };
-
             return (
               <div
                 key={product.id || product.slug}
@@ -338,12 +321,6 @@ export default function AllProducts() {
                     )}
                   </div>
 
-                  <button
-                    onClick={handleAddToCart}
-                    className="bg-brand-bright-orange hover:bg-brand-coral text-white text-xs font-bold py-2.5 px-4 sm:px-5 rounded-md flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    <ShoppingCart size={14} /> Add to Bag
-                  </button>
                 </div>
               </div>
             );
@@ -354,20 +331,6 @@ export default function AllProducts() {
           {displayedProducts.map(product => {
             const price = parseFloat(product.price) || 0;
             const discount = parseFloat(product.discount_amount) || 0;
-
-            const handleAddToCart = (e) => {
-              e.preventDefault();
-              const productToAdd = {
-                ...product,
-                product_id: product.id || product.slug,
-                unit_price: product.discounted_price ? parseFloat(product.discounted_price) : parseFloat(product.price) || 0,
-                image_url: product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png'),
-                name: product.name,
-                unit: product.unit,
-              };
-              addItem(productToAdd, 1);
-              openCart();
-            };
 
             return (
               <div key={product.id || product.slug} className="bg-white border border-gray-200 rounded-xl overflow-hidden transition-shadow relative flex flex-col h-full group">
@@ -404,11 +367,6 @@ export default function AllProducts() {
                     {product.unit && <span className="text-xs text-gray-500">{product.unit}</span>}
                   </div>
 
-                  <div className="mt-auto">
-                    <button onClick={handleAddToCart} className="w-full bg-brand-bright-orange hover:bg-brand-coral text-white text-xs font-bold py-2.5 rounded-md flex items-center justify-center gap-1.5 transition-colors">
-                      <ShoppingCart size={14} /> Add to Bag
-                    </button>
-                  </div>
                 </div>
               </div>
             );

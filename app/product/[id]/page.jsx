@@ -3,9 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronRight, Minus, Plus, ShoppingBag, Banknote, Building2, PackageCheck, PackageX, AlertTriangle, Zap, ArrowRight, Info } from 'lucide-react';
-import { useCartStore } from '../../../store/useCartStore';
-import { useSidebarStore } from '../../../store/useSidebarStore';
+import { ChevronRight, Building2, PackageX, AlertTriangle, PackageCheck, Info, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
 
 const PLACEHOLDER = 'https://placehold.co/600x600?text=No+Image';
@@ -194,14 +192,11 @@ function DetailSkeleton() {
 export default function ProductDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
-  const addItem = useCartStore((state) => state.addItem);
-  const { openCart, closeCart } = useSidebarStore();
 
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
-  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,7 +207,6 @@ export default function ProductDetailsPage() {
       const fetched = res?.success ? res.data : null;
       setProduct(fetched);
       setActiveImage(0);
-      setQuantity(1);
       setLoading(false);
 
       if (fetched) {
@@ -247,30 +241,8 @@ export default function ProductDetailsPage() {
 
   const images = product.images?.length ? product.images : [{ id: 1, image: product.first_image || PLACEHOLDER }];
   const outOfStock = product.stock_status === 'Out of stock';
-  const maxQty = product.stock_qty != null ? Math.max(1, product.stock_qty) : 99;
   const { current, onSale, regular } = priceInfo(product);
   const isSpecTable = /<table/i.test(product.description || '');
-
-  const cartProduct = (p, qtyUnit = '') => ({
-    ...p,
-    product_id: p.id || p.slug,
-    unit_price: priceInfo(p).current,
-    selected_unit: p.unit || qtyUnit,
-    image_url: p.first_image || p.images?.[0]?.image || '/placeholder.png',
-  });
-
-  const handleAddToCart = async () => {
-    const res = await addItem(cartProduct(product), quantity);
-    if (res?.success) openCart();
-  };
-
-  const handleBuyNow = async () => {
-    const res = await addItem(cartProduct(product), quantity);
-    if (res?.success) {
-      closeCart();
-      router.push('/checkout');
-    }
-  };
 
   return (
     <div className="max-w-6xl mx-auto pb-24 lg:pb-8">
@@ -343,6 +315,10 @@ export default function ProductDetailsPage() {
             {product.unit && <p className="text-sm text-gray-500 mt-1">Per {product.unit}</p>}
           </div>
 
+          <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            This product is available to view, but ordering is currently unavailable.
+          </p>
+
           {product.pickup_point && (
             <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
               <Building2 size={17} className="mt-0.5 shrink-0 text-brand-bright-orange" />
@@ -355,63 +331,13 @@ export default function ProductDetailsPage() {
             </div>
           )}
 
-          {/* Quantity + actions */}
-          <div className="space-y-3 mb-6">
-            <div className="flex items-center gap-4">
-              <span className="text-sm font-semibold text-gray-700">Quantity</span>
-              <div className="flex items-center rounded-xl border border-gray-200 bg-white">
-                <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  disabled={quantity <= 1 || outOfStock}
-                  aria-label="Decrease quantity"
-                  className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 disabled:text-gray-300"
-                >
-                  <Minus size={16} />
-                </button>
-                <span className="w-10 text-center font-semibold text-gray-900 tabular-nums">{quantity}</span>
-                <button
-                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                  disabled={quantity >= maxQty || outOfStock}
-                  aria-label="Increase quantity"
-                  className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 disabled:text-gray-300"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </div>
-
-            <div className="hidden sm:flex gap-3">
-              <button
-                onClick={handleAddToCart}
-                disabled={outOfStock}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-brand-bright-orange text-brand-bright-orange font-bold py-3 transition-colors hover:bg-orange-50 disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-transparent"
-              >
-                <ShoppingBag size={18} /> Add to Bag
-              </button>
-              <button
-                onClick={handleBuyNow}
-                disabled={outOfStock}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-bright-orange hover:bg-brand-coral text-white font-bold py-3 transition-colors disabled:bg-gray-200 disabled:text-gray-400"
-              >
-                <Zap size={18} /> Buy Now
-              </button>
-            </div>
-          </div>
-
           {/* Service info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-            <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">
-              <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Banknote size={18} /></div>
-              <div>
-                <p className="text-sm font-semibold text-gray-900">Pick up from point</p>
-                <p className="text-xs text-gray-500">Pay in cash when collecting</p>
-              </div>
-            </div>
             <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">
               <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Building2 size={18} /></div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">For Betopia employees</p>
-                <p className="text-xs text-gray-500">Confirmed by the Betopia team</p>
+                <p className="text-xs text-gray-500">Products available to browse</p>
               </div>
             </div>
           </div>
@@ -452,12 +378,6 @@ export default function ProductDetailsPage() {
                     {p.name}
                   </Link>
                   <div className="mt-2 mb-3"><Price product={p} size="sm" /></div>
-                  <button
-                    onClick={async () => { const r = await addItem(cartProduct(p), 1); if (r?.success) openCart(); }}
-                    className="mt-auto w-full flex items-center justify-center gap-1.5 rounded-lg bg-brand-bright-orange hover:bg-brand-coral text-white text-xs font-bold py-2.5 transition-colors"
-                  >
-                    <ShoppingBag size={14} /> Add to Bag
-                  </button>
                 </div>
               </div>
             ))}
@@ -465,24 +385,6 @@ export default function ProductDetailsPage() {
         </section>
       )}
 
-      {/* Sticky action bar on phones */}
-      <div className="sm:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur px-4 py-3 flex gap-3">
-        <button
-          onClick={handleAddToCart}
-          disabled={outOfStock}
-          aria-label="Add to Bag"
-          className="w-12 shrink-0 flex items-center justify-center rounded-xl border-2 border-brand-bright-orange text-brand-bright-orange disabled:border-gray-200 disabled:text-gray-400"
-        >
-          <ShoppingBag size={20} />
-        </button>
-        <button
-          onClick={handleBuyNow}
-          disabled={outOfStock}
-          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-bright-orange text-white font-bold py-3 disabled:bg-gray-200 disabled:text-gray-400"
-        >
-          {outOfStock ? 'Out of stock' : <>Buy Now{current > 0 ? ` · ${money(current * quantity)}` : ''}</>}
-        </button>
-      </div>
     </div>
   );
 }

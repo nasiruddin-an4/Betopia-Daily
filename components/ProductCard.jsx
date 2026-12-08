@@ -1,27 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useCartStore } from "../store/useCartStore";
-import { useSidebarStore } from "../store/useSidebarStore";
-import {
-  Plus,
-  Calendar,
-  Clock,
-  AlertTriangle,
-  ShoppingBag,
-} from "lucide-react";
 import Link from "next/link";
-import { calculateDeliveryDate, formatDeliveryDate } from "../lib/utils";
 
 export default function ProductCard({ product }) {
-  const addItem = useCartStore((state) => state.addItem);
-  const openCart = useSidebarStore((state) => state.openCart);
-  const [selectedUnit, setSelectedUnit] = useState(
-    product.available_units?.[0] || product.unit,
-  );
-
   const isOutOfStock = product.stock_status === "Out of stock";
-  const isLimited = product.stock_status === "Limited";
 
   // Helper to extract numeric value from units like "5 kg", "500g", "1 L"
   const getUnitMultiplier = (unitStr) => {
@@ -45,13 +27,8 @@ export default function ProductCard({ product }) {
     return value;
   };
 
-  const currentPrice = useMemo(() => {
-    const multiplier = getUnitMultiplier(selectedUnit);
-    return product.unit_price * multiplier;
-  }, [selectedUnit, product.unit_price]);
-
   // Calculate price range for display
-  const priceRange = useMemo(() => {
+  const priceRange = (() => {
     if (!product.available_units || product.available_units.length <= 1) {
       return `${product.unit_price.toLocaleString()}৳`;
     }
@@ -61,25 +38,7 @@ export default function ProductCard({ product }) {
     const minPrice = Math.min(...prices);
     const maxPrice = Math.max(...prices);
     return `${minPrice.toLocaleString()}৳ — ${maxPrice.toLocaleString()}৳`;
-  }, [product.available_units, product.unit_price]);
-
-  const [hasSelected, setHasSelected] = useState(false);
-
-  const handleUnitSelect = (unit) => {
-    setSelectedUnit(unit);
-    setHasSelected(true);
-  };
-
-  const handleAddToCart = () => {
-    // Create a modified product object with the selected unit's price
-    const modifiedProduct = {
-      ...product,
-      unit_price: currentPrice,
-      selected_unit: selectedUnit,
-    };
-    // The store automatically checks auth, extracts the slug, and opens the cart
-    addItem(modifiedProduct, 1);
-  };
+  })();
 
   return (
     <div className="flex flex-col bg-white overflow-hidden transition-all duration-300 relative group border border-gray-100 p-3 rounded-2xl hover:bg-white hover:border-amber-100 hover:shadow-xl hover:shadow-amber-500/5">
@@ -122,39 +81,13 @@ export default function ProductCard({ product }) {
         <div className="mt-auto">
           <div className="flex flex-wrap gap-2 mb-6">
             {(product.available_units || [product.unit]).map((unit) => (
-              <button
+              <span
                 key={unit}
-                onClick={() => handleUnitSelect(unit)}
-                className={`px-3 py-1.5 min-w-[70px] text-xs font-bold border transition-all active:scale-95 ${
-                  selectedUnit === unit && hasSelected
-                    ? "border-gray-900 bg-gray-900 text-white shadow-md"
-                    : "border-gray-200 text-gray-400 hover:border-gray-400 hover:text-gray-600"
-                } ${isOutOfStock ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-                disabled={isOutOfStock}
+                className="px-3 py-1.5 min-w-[70px] text-center text-xs font-bold border border-gray-200 text-gray-500"
               >
                 {unit}
-              </button>
+              </span>
             ))}
-          </div>
-
-          {/* Add to Cart Button - Revealed on Hover */}
-          <div className="transition-all duration-500 ease-out h-12 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0">
-            {!isOutOfStock ? (
-              <button
-                onClick={handleAddToCart}
-                className="w-full bg-black hover:bg-gray-900 text-white text-xs font-bold py-3 rounded-lg shadow-lg shadow-black/10 transition-all active:scale-95 flex items-center justify-center gap-2"
-              >
-                <ShoppingBag size={16} />
-                Add to Cart
-              </button>
-            ) : (
-              <button
-                disabled
-                className="w-full bg-gray-100 text-gray-400 text-xs font-bold py-3 rounded-lg cursor-not-allowed"
-              >
-                Unavailable
-              </button>
-            )}
           </div>
         </div>
       </div>
