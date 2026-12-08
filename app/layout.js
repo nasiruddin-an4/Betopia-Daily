@@ -17,7 +17,7 @@ export const metadata = {
     template: '%s | Betopia Daily'
   },
   description:
-    'Exclusive internal shop for Betopia Group employees. Sign in with Betopia SSO to browse products and place orders for pickup.',
+    'The new Betopia Daily inventory arrives December 12, 2026. Betopia Group employees can visit the shop with SSO.',
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
@@ -27,7 +27,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'Betopia Daily',
-    description: 'Exclusive internal shop for Betopia Group employees.',
+    description: 'The new Betopia Daily inventory arrives December 12, 2026.',
     url: 'https://betopiadaily.shop',
     siteName: 'Betopia Daily',
     type: 'website',
@@ -36,7 +36,7 @@ export const metadata = {
   twitter: {
     card: 'summary',
     title: 'Betopia Daily',
-    description: 'Exclusive internal shop for Betopia Group employees.',
+    description: 'The new Betopia Daily inventory arrives December 12, 2026.',
     images: ['/Icon@4x.png']
   },
   robots: {

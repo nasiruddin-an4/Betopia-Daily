@@ -2,10 +2,9 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useUserStore } from "../../store/useUserStore";
-import { useSidebarStore } from "../../store/useSidebarStore";
 import {
+  ArrowUpRight,
   User,
   LogOut,
   Search,
@@ -31,14 +30,12 @@ import {
   Info,
   Shield,
   MapPin,
+  ShoppingBag,
 } from "lucide-react";
-import LoginModal from "./LoginModal";
 import SearchBox from "./SearchBox";
 
 export default function Navbar() {
-  const pathname = usePathname();
   const { user, isAuthenticated, logout, isAdmin } = useUserStore();
-  const { isLoginModalOpen, openLoginModal, closeLoginModal } = useSidebarStore();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -56,9 +53,6 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Don't show full navbar on login page if not logged in
-  if (!user && pathname === "/login") return null;
-
   const profileMenuItems = [
     { icon: <Package size={18} />, label: "Order History", href: "/orders" },
     { icon: <User size={18} />, label: "Personal Info", href: "/profile" },
@@ -67,24 +61,26 @@ export default function Navbar() {
   return (
     <>
       <nav className="bg-white sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1440px] px-[3.6%]">
           {/* Top Tier */}
-          <div className="flex items-center justify-between py-3 lg:py-4 gap-3 lg:gap-4">
+          <div className="flex items-center justify-between py-3 gap-3 lg:gap-4">
             {/* Logo & Main Nav */}
             <div className="flex items-center shrink-0 gap-6 xl:gap-8">
               <Link href="/" className="flex items-center h-10 w-auto">
                 <img src="/mainLogo.svg" alt="Betopia Daily" className="h-6 sm:h-7 w-auto" />
               </Link>
-              <Link href="/shop" className="hidden lg:flex items-center gap-2 text-gray-800 font-bold hover:text-brand-bright-orange transition-colors">
+              <Link href="/shop" className="hidden lg:flex items-center gap-2 border-l border-gray-200 pl-6 text-gray-800 font-bold hover:text-brand-bright-orange transition-colors">
                 <LayoutGrid size={16} />
                 Shop
               </Link>
             </div>
 
             {/* Search - Central */}
-            <div className="hidden lg:flex flex-1 max-w-3xl mx-4 xl:mx-8">
-              <SearchBox variant="desktop" />
-            </div>
+            {isAuthenticated && (
+              <div className="hidden lg:flex flex-1 max-w-3xl mx-4 xl:mx-8">
+                <SearchBox variant="desktop" />
+              </div>
+            )}
 
             {/* Right Actions */}
             <div className="flex items-center gap-1 sm:gap-3 shrink-0">
@@ -181,15 +177,17 @@ export default function Navbar() {
                     )}
                   </div>
                 </div>
-              ) : (
-                <div className="flex items-center gap-1 sm:gap-3">
-                  {/* Cart Toggle Button for Unauthenticated */}
-                  <div className="flex items-center">
-                    <button onClick={openLoginModal} className="bg-brand-bright-orange hover:bg-brand-coral text-white font-medium py-2 px-4 sm:px-6 rounded-lg text-sm transition-colors">
-                      Login
-                    </button>
-                  </div>
-                </div>
+              ) : null}
+
+              {!isAuthenticated && (
+                <Link
+                  href="/shop"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#ff7900] px-2.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#e86c00] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+                >
+                  <ShoppingBag size={16} aria-hidden="true" />
+                  Visit Shop
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
               )}
 
               {/* Mobile Menu Toggle */}
@@ -203,9 +201,11 @@ export default function Navbar() {
           </div>
 
           {/* Search row on phones and tablets */}
-          <div className="lg:hidden pb-3">
-            <SearchBox variant="desktop" />
-          </div>
+          {isAuthenticated && (
+            <div className="lg:hidden pb-3">
+              <SearchBox variant="desktop" />
+            </div>
+          )}
         </div>
 
         {/* Mobile Menu Sidebar */}
@@ -275,14 +275,10 @@ export default function Navbar() {
                   </button>
                 </>
               )}
-              {!user && (
-                <button onClick={() => { setIsMenuOpen(false); openLoginModal(); }} className="font-medium text-gray-700 hover:text-[#0D9488] text-left transition-colors">Login</button>
-              )}
             </div>
           </div>
         </div>
       </nav>
-      <LoginModal isOpen={isLoginModalOpen} onClose={closeLoginModal} />
     </>
   );
 }
