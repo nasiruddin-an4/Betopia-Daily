@@ -1,25 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { BadgeCheck, Clock3, Package, Rocket, ShoppingCart, Zap } from 'lucide-react';
-
-const LAUNCH_AT = Date.parse('2026-12-14T12:00:00+06:00');
-const COUNTDOWN_UNITS = [
-  { key: 'days', label: 'Days', seconds: 86400 },
-  { key: 'hours', label: 'Hours', seconds: 3600 },
-  { key: 'minutes', label: 'Minutes', seconds: 60 },
-  { key: 'seconds', label: 'Seconds', seconds: 1 },
-];
-
-function getCountdown(now) {
-  let secondsLeft = Math.max(0, Math.floor((LAUNCH_AT - now) / 1000));
-
-  return COUNTDOWN_UNITS.map(({ key, label, seconds }) => {
-    const value = Math.floor(secondsLeft / seconds);
-    secondsLeft %= seconds;
-    return { key, label, value: String(value).padStart(2, '0') };
-  });
-}
+import { BadgeCheck, Package, Rocket, ShoppingCart, Zap } from 'lucide-react';
 
 const features = [
   {
@@ -40,17 +21,6 @@ const features = [
 ];
 
 export default function InventoryLaunch() {
-  const [countdown, setCountdown] = useState(null);
-
-  useEffect(() => {
-    const updateCountdown = () => setCountdown(getCountdown(Date.now()));
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const hasLaunched = countdown?.every(({ value }) => Number(value) === 0);
-
   return (
     <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden bg-[#101116] px-[6%] pb-8 pt-14 text-white sm:px-[9%] sm:pt-16">
       <div
@@ -95,42 +65,9 @@ export default function InventoryLaunch() {
         <p className="mt-8 max-w-[590px] text-base leading-7 text-[#c5c9d3] sm:text-lg">
           A fresh selection is on the way. The new inventory arrives on
           <strong className="block font-bold text-white">
-            <time dateTime="2026-12-14T12:00:00+06:00">December 14, 2026 at 12 PM.</time>
+            <time dateTime="2026-12-14">December 14, 2026.</time>
           </strong>
         </p>
-
-        {!hasLaunched ? (
-          <div className="mt-7">
-            <div className="mb-4 flex items-center gap-2.5 text-[10px] font-bold uppercase text-[#aab0bd] sm:text-xs">
-              <Clock3 size={17} className="text-[#ff7900]" aria-hidden="true" />
-              Countdown to launch · Bangladesh time
-            </div>
-            <div
-              aria-label={countdown
-                ? countdown.map(({ value, label }) => `${value} ${label}`).join(', ')
-                : 'Countdown loading'}
-              className="grid max-w-[492px] grid-cols-4 gap-3 sm:gap-4"
-            >
-              {(countdown || COUNTDOWN_UNITS.map(({ key, label }) => ({ key, label, value: '--' }))).map(({ key, label, value }, index) => (
-                <div
-                  key={key}
-                  className={`rounded-2xl border bg-white/[0.06] px-2 py-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl sm:px-3 sm:py-4 ${
-                    index === 0 ? 'border-orange-500/80' : 'border-white/15'
-                  }`}
-                >
-                  <span aria-hidden="true" className="block text-3xl font-bold tabular-nums sm:text-[38px]">
-                    {value}
-                  </span>
-                  <span aria-hidden="true" className="mt-1 block text-[10px] font-bold uppercase text-[#aab0bd] sm:text-[11px]">
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <p className="mt-8 text-xl font-bold text-[#ff7900]">We&apos;re Live!</p>
-        )}
       </div>
 
       <div aria-hidden="true" className="absolute right-[11%] top-[19%] z-0 hidden w-[30%] max-w-[390px] flex-col items-center lg:flex">
