@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Clock3, Package, Rocket, ShoppingCart, Zap } from 'lucide-react';
 
-const LAUNCH_AT = Date.parse('2026-12-12T00:00:00+06:00');
+const LAUNCH_AT = Date.parse('2026-12-14T12:00:00+06:00');
 const COUNTDOWN_UNITS = [
   { key: 'days', label: 'Days', seconds: 86400 },
   { key: 'hours', label: 'Hours', seconds: 3600 },
@@ -77,7 +77,7 @@ export default function InventoryLaunch() {
           Something new is on the way
         </div>
 
-        <h1 className="text-4xl font-black leading-[1.03] tracking-[-0.055em] sm:text-5xl lg:text-[clamp(3.5rem,5.5vw,4.75rem)]">
+        <h1 className="text-4xl font-bold leading-[1.03] sm:text-5xl lg:text-[clamp(3.5rem,5.5vw,4.75rem)]">
           The New Inventory
           <span className="relative mt-1 block w-fit text-[#ff7900]">
             Is Coming Soon
@@ -94,14 +94,14 @@ export default function InventoryLaunch() {
 
         <p className="mt-8 max-w-[590px] text-base leading-7 text-[#c5c9d3] sm:text-lg">
           A fresh selection is on the way. The new inventory arrives on
-          <strong className="block font-extrabold text-white">
-            <time dateTime="2026-12-12">December 12, 2026.</time>
+          <strong className="block font-bold text-white">
+            <time dateTime="2026-12-14T12:00:00+06:00">December 14, 2026 at 12 PM.</time>
           </strong>
         </p>
 
         {!hasLaunched ? (
           <div className="mt-7">
-            <div className="mb-4 flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#aab0bd] sm:text-xs sm:tracking-[0.24em]">
+            <div className="mb-4 flex items-center gap-2.5 text-[10px] font-bold uppercase text-[#aab0bd] sm:text-xs">
               <Clock3 size={17} className="text-[#ff7900]" aria-hidden="true" />
               Countdown to launch · Bangladesh time
             </div>
@@ -118,10 +118,10 @@ export default function InventoryLaunch() {
                     index === 0 ? 'border-orange-500/80' : 'border-white/15'
                   }`}
                 >
-                  <span aria-hidden="true" className="block text-3xl font-extrabold tabular-nums sm:text-[38px]">
+                  <span aria-hidden="true" className="block text-3xl font-bold tabular-nums sm:text-[38px]">
                     {value}
                   </span>
-                  <span aria-hidden="true" className="mt-1 block text-[10px] font-bold uppercase tracking-wider text-[#aab0bd] sm:text-[11px]">
+                  <span aria-hidden="true" className="mt-1 block text-[10px] font-bold uppercase text-[#aab0bd] sm:text-[11px]">
                     {label}
                   </span>
                 </div>
@@ -148,8 +148,8 @@ export default function InventoryLaunch() {
             <img src="/mainLogo.svg" alt="" className="relative z-10 h-9 w-auto" />
             <div className="absolute bottom-4 right-4 z-10 flex gap-1 text-black">
               <span className="grid h-6 w-6 place-items-center border-2 border-black"><Package size={15} /></span>
-              <span className="grid h-6 w-6 place-items-center border-2 border-black text-[10px] font-black">↑</span>
-              <span className="grid h-6 w-6 place-items-center border-2 border-black text-sm font-black">♻</span>
+              <span className="grid h-6 w-6 place-items-center border-2 border-black text-[10px] font-bold">↑</span>
+              <span className="grid h-6 w-6 place-items-center border-2 border-black text-sm font-bold">♻</span>
             </div>
           </div>
           <div className="absolute bottom-2 right-0 top-5 w-[20%] [clip-path:polygon(0_0,100%_8%,100%_91%,0_100%)] bg-gradient-to-br from-[#bd8247] to-[#8f5b2e]" />
@@ -168,7 +168,7 @@ export default function InventoryLaunch() {
           >
             <Icon size={34} strokeWidth={1.8} className="shrink-0 text-[#ff7900]" aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-extrabold sm:text-base">{title}</h2>
+              <h2 className="text-sm font-bold sm:text-base">{title}</h2>
               <p className="mt-1 text-xs leading-5 text-[#aab0bd]">{description}</p>
             </div>
           </div>
