@@ -44,7 +44,6 @@ export default function AuthGuard({ children }) {
   const { isAuthenticated, user, msalToken, justLoggedOut, clearJustLoggedOut } = useUserStore();
   const router = useRouter();
   const pathname = usePathname();
-  const isPublicPage = pathname === '/';
   const hydrated = useSyncExternalStore(
     (onStoreChange) => useUserStore.persist?.onFinishHydration?.(onStoreChange) ?? (() => {}),
     () => useUserStore.persist?.hasHydrated?.() ?? true,
@@ -58,7 +57,7 @@ export default function AuthGuard({ children }) {
   useEffect(() => {
     if (!hydrated) return;
 
-    if (!isLoggedIn && !isLoginPage && !isPublicPage) {
+    if (!isLoggedIn && !isLoginPage) {
       if (justLoggedOut) {
         clearJustLoggedOut();
       } else if (typeof window !== 'undefined' && pathname && pathname !== '/') {
@@ -94,20 +93,18 @@ export default function AuthGuard({ children }) {
         router.replace(target);
       }
     }
-  }, [hydrated, isLoggedIn, isLoginPage, isPublicPage, pathname, router, justLoggedOut, clearJustLoggedOut, pendingDeepLink]);
+  }, [hydrated, isLoggedIn, isLoginPage, pathname, router, justLoggedOut, clearJustLoggedOut, pendingDeepLink]);
 
-  if (!hydrated && !isPublicPage) {
+  if (!hydrated) {
     return <FullScreenSpinner />;
   }
 
   if (!isLoggedIn) {
-    // Keep the login page standalone and allow the public landing page without a session.
+    // Only render the standalone login page when unauthenticated; never render store pages or layout chrome
     if (isLoginPage) {
       return children;
     }
-    if (!isPublicPage) {
-      return <FullScreenSpinner />;
-    }
+    return <FullScreenSpinner />;
   }
 
   if (isLoginPage || pendingDeepLink) {
@@ -117,14 +114,10 @@ export default function AuthGuard({ children }) {
   return (
     <>
       <Navbar />
-      <main
-        className={isPublicPage
-          ? 'flex-1 w-full'
-          : 'flex-1 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-10'}
-      >
+      <main className="flex-1 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-10">
         {children}
       </main>
-      {!isPublicPage && <Footer />}
+      <Footer />
       <ScrollToTop />
     </>
   );
