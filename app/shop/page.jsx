@@ -202,6 +202,7 @@ function ShopContent({ searchParams }) {
                     <div key={product.id || product.slug || idx} className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative flex flex-col h-full group">
                       <Link href={`/product/${product.slug || product.id}`} className="relative h-36 sm:h-56 lg:h-72 w-full p-3 sm:p-4 flex items-center justify-center">
                         <img
+                          loading="lazy"
                           src={product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png')}
                           alt={product.name}
                           className="object-contain w-full h-full transition-transform duration-500 group-hover:scale-105"

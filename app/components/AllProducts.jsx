@@ -73,6 +73,10 @@ export default function AllProducts() {
     const req = ++requestId.current;
     fetchPage(1).then((res) => {
       if (req !== requestId.current) return;
+      // The list starts over: drop any "load more" still in flight and clear its spinner,
+      // since that request will no longer do it
+      requestId.current++;
+      setLoadingMore(false);
       setProducts(res?.success ? res.data || [] : []);
       setTotal(res?.success ? res.meta?.count ?? 0 : 0);
       setPage(1);
@@ -81,7 +85,9 @@ export default function AllProducts() {
     });
   }, [fetchPage, filterKey]);
 
-  const hasMore = products.length < total;
+  // Counted in pages, not products: stock changes between requests can shift items across
+  // pages, so the number loaded may never add up to `total`
+  const hasMore = page * PAGE_SIZE < total;
 
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || !hasMore) return;
@@ -96,6 +102,7 @@ export default function AllProducts() {
       });
       setTotal(res.meta?.count ?? total);
       setPage(page + 1);
+      setLoadError(false);
     } else {
       setLoadError(true);
     }
@@ -295,6 +302,7 @@ export default function AllProducts() {
                     className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-50 border border-gray-100 p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
                   >
                     <img
+                      loading="lazy"
                       src={productImage}
                       alt={product.name}
                       className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
@@ -373,6 +381,7 @@ export default function AllProducts() {
               <div key={product.id || product.slug} className="bg-white border border-gray-200 rounded-xl overflow-hidden transition-shadow relative flex flex-col h-full group">
                 <Link href={`/product/${product.slug || product.id}`} className="relative h-36 sm:h-52 lg:h-60 w-full p-3 sm:p-4 flex items-center justify-center">
                   <img
+                    loading="lazy"
                     src={product.first_image || (product.images && product.images.length > 0 ? product.images[0].image : '/placeholder.png')}
                     alt={product.name}
                     className="object-contain w-full h-full transition-transform duration-500 group-hover:scale-105"
