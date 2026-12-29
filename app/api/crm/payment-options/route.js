@@ -1,6 +1,6 @@
 import { crm, mapLoanLimit, errorResponse } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
-import { PAYMENT_LABELS } from '@/lib/order-fulfillment';
+import { PAYMENT_LABELS, isSalaryAdvanceOpen } from '@/lib/order-fulfillment';
 
 // GET /api/crm/payment-options — payment methods the store takes, plus the signed-in
 // employee's salary loan limit. The limit is derived from salary, so it is only ever
@@ -9,7 +9,8 @@ export async function GET(request) {
   try {
     const employee = await getEmployee(request);
     const store = await crm('/store');
-    let methods = (store.data?.payment_methods || []).filter((m) => Object.hasOwn(PAYMENT_LABELS, m));
+    let methods = (store.data?.payment_methods || []).filter((m) =>
+      Object.hasOwn(PAYMENT_LABELS, m) && (m !== 'loan' || isSalaryAdvanceOpen()));
     let loan = null;
     let loanMessage = null;
     let loanRetryable = false;

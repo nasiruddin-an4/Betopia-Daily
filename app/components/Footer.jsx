@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useSalaryAdvanceOpen } from "../../lib/useSalaryAdvance";
 
 const links = [
   { label: "Shop", href: "/shop" },
@@ -7,13 +10,15 @@ const links = [
 ];
 
 export default function Footer() {
+  const advanceOpen = useSalaryAdvanceOpen();
+
   return (
     <footer className="bg-slate-900">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex flex-col items-center md:items-start gap-2">
           <img src="/mainLogo.svg" alt="Betopia Daily" className="h-8 w-auto brightness-0 invert" />
           <p className="text-xs text-slate-400">
-            Internal shop for Betopia Group employees · Cash at Pickup or Salary Advance
+            Internal shop for Betopia Group employees · {advanceOpen ? "Cash at Pickup or Salary Advance" : "Cash at Pickup"}
           </p>
         </div>
 

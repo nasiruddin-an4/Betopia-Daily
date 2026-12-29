@@ -8,7 +8,8 @@ import { useOrderStore } from '../../store/useOrderStore';
 import { ArrowLeft, CheckCircle2, MapPin, ShieldCheck, Mail, User, Phone, ShoppingBag, Banknote, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '../../lib/api';
-import { PICKUP_PAYMENT_LABEL, LOAN_PAYMENT_LABEL, formatDeductMonth } from '../../lib/order-fulfillment';
+import { PICKUP_PAYMENT_LABEL, LOAN_PAYMENT_LABEL, SALARY_ADVANCE } from '../../lib/order-fulfillment';
+import { useSalaryAdvanceOpen } from '../../lib/useSalaryAdvance';
 import OrderConfirmation from '../../components/OrderConfirmation';
 
 const newIdempotencyKey = () =>
@@ -72,6 +73,7 @@ export default function CheckoutPage() {
   const [paymentOptions, setPaymentOptions] = useState(null); // null while loading
   const [paymentAttempt, setPaymentAttempt] = useState(0);
   const [paymentNotice, setPaymentNotice] = useState('');
+  const advanceOpen = useSalaryAdvanceOpen();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -152,12 +154,14 @@ export default function CheckoutPage() {
   const loanAmount = erpTotal ?? total;
   const { methods, loan, loan_message: loanMessage, loan_retryable: loanRetryable } = paymentOptions || CASH_ONLY;
   const cashOffered = methods.includes('cash');
-  const loanOffered = methods.includes('loan');
+  const loanOffered = advanceOpen && methods.includes('loan');
   const loanUsable = loanOffered && !!loan && loan.available >= loanAmount;
   const paymentMethod = selectedPayment === 'loan' && loanUsable ? 'loan' : cashOffered ? 'cash' : null;
   const payingByLoan = paymentMethod === 'loan';
-  const deductMonth = formatDeductMonth(loan?.deduct_month);
-  const salaryText = deductMonth ? `your ${deductMonth} salary` : 'your salary';
+  const salaryText = `your ${SALARY_ADVANCE.deductMonth} salary`;
+  const notice = paymentNotice || (selectedPayment === 'loan' && !advanceOpen
+    ? `${LOAN_PAYMENT_LABEL} has ended. Please pay for this order in cash.`
+    : '');
   const canSubmit = !isProcessing && !!checkoutPhone && !!paymentMethod;
 
   if (!mounted || !user) return null;
@@ -520,7 +524,7 @@ export default function CheckoutPage() {
 
                 {!paymentOptions && <p className="text-xs font-medium text-gray-500">Checking other payment methods…</p>}
 
-                {loanRetryable && (
+                {loanRetryable && (loanOffered || !methods.includes('loan')) && (
                   <p className="text-xs font-medium text-gray-500">
                     {!loanOffered && `${loanMessage} `}
                     <button
@@ -537,9 +541,9 @@ export default function CheckoutPage() {
                 )}
               </div>
 
-              {paymentNotice && (
+              {notice && (
                 <p role="alert" className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-medium text-amber-800">
-                  {paymentNotice}
+                  {notice}
                 </p>
               )}
 

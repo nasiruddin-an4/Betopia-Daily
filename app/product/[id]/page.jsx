@@ -7,6 +7,7 @@ import { ChevronRight, Minus, Plus, ShoppingBag, Banknote, Building2, PackageChe
 import { useCartStore } from '../../../store/useCartStore';
 import { useSidebarStore } from '../../../store/useSidebarStore';
 import { api } from '@/lib/api';
+import { useSalaryAdvanceOpen } from '@/lib/useSalaryAdvance';
 
 const PLACEHOLDER = 'https://placehold.co/600x600?text=No+Image';
 const money = (n) => `৳${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -192,6 +193,7 @@ function DetailSkeleton() {
 }
 
 export default function ProductDetailsPage() {
+  const advanceOpen = useSalaryAdvanceOpen();
   const { id } = useParams();
   const router = useRouter();
   const addItem = useCartStore((state) => state.addItem);
@@ -404,7 +406,7 @@ export default function ProductDetailsPage() {
               <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Banknote size={18} /></div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">Pick up from point</p>
-                <p className="text-xs text-gray-500">Pay in cash or by salary advance</p>
+                <p className="text-xs text-gray-500">{advanceOpen ? 'Pay in cash or by salary advance' : 'Pay in cash when collecting'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">

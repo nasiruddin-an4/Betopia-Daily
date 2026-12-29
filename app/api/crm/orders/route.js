@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { crm, mapOrder, fetchEmployeeOrders, resolveLines, errorResponse, CrmError } from '@/lib/server/crm';
 import { getEmployee, AuthError, authErrorResponse } from '@/lib/server/msIdentity';
-import { PICKUP_METHOD, PAYMENT_LABELS } from '@/lib/order-fulfillment';
+import { PICKUP_METHOD, PAYMENT_LABELS, LOAN_PAYMENT_LABEL, isSalaryAdvanceOpen } from '@/lib/order-fulfillment';
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
@@ -31,6 +31,10 @@ export async function POST(request) {
     const paymentMethod = body.payment_method ?? 'cash';
     if (typeof paymentMethod !== 'string' || !Object.hasOwn(PAYMENT_LABELS, paymentMethod)) {
       throw new CrmError('Please choose a valid payment method.', 400, 'payment_method_unavailable');
+    }
+
+    if (paymentMethod === 'loan' && !isSalaryAdvanceOpen()) {
+      throw new CrmError(`${LOAN_PAYMENT_LABEL} has ended. Please pay for this order in cash.`, 400, 'advance_closed');
     }
 
     const lines = await resolveLines(body.lines);
