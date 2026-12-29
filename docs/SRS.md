@@ -25,7 +25,7 @@ Betopia Daily is an internal zero-margin e-commerce platform enabling Betopia Gr
 | Rule | Details |
 |---|---|
 | **User Authentication** | ID-based login verified against ERP system. Only Betopia employees can access. |
-| **Payment Method** | Cash, paid when the customer collects the order |
+| **Payment Method** | Cash, paid when the customer collects the order, or salary advance, deducted from salary by the ERP (`loan` in the ERP API) |
 | **MOQ & Max Order** | Products can have Minimum Order Quantity (MOQ) and Maximum Order Quantity constraints |
 | **Demand-Based Orders** | Items (e.g., beef) use 6-day demand windows. Orders placed before 5:30 PM deliver next business day; after 5:30 PM deliver 2+ days later |
 | **Fulfillment** | Pickup is at the branch assigned to each product. An order may have pickup points at several branches; the ERP supplies each branch name and address. |
@@ -102,7 +102,7 @@ Betopia Daily is an internal zero-margin e-commerce platform enabling Betopia Gr
 
 #### 3.3.2 Checkout Process
 - Review order summary
-- Payment method: Cash at pickup
+- Payment method: Cash at pickup or salary advance (within the employee's ERP limit)
 - Apply promo code (future feature)
 - Confirm pickup point(s) returned by the ERP for the products in the cart
 - Final confirmation: Review and submit order

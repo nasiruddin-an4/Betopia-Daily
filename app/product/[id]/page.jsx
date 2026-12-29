@@ -404,7 +404,7 @@ export default function ProductDetailsPage() {
               <div className="w-9 h-9 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-brand-bright-orange shrink-0"><Banknote size={18} /></div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">Pick up from point</p>
-                <p className="text-xs text-gray-500">Pay in cash when collecting</p>
+                <p className="text-xs text-gray-500">Pay in cash or by salary advance</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5">

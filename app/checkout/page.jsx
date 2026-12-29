@@ -5,10 +5,51 @@ import { useRouter } from 'next/navigation';
 import { useCartStore } from '../../store/useCartStore';
 import { useUserStore } from '../../store/useUserStore';
 import { useOrderStore } from '../../store/useOrderStore';
-import { ArrowLeft, CheckCircle2, MapPin, ShieldCheck, Mail, User, Phone, ShoppingBag, Banknote } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MapPin, ShieldCheck, Mail, User, Phone, ShoppingBag, Banknote, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { PICKUP_PAYMENT_LABEL } from '../../lib/order-fulfillment';
+import { api } from '../../lib/api';
+import { PICKUP_PAYMENT_LABEL, LOAN_PAYMENT_LABEL, formatDeductMonth } from '../../lib/order-fulfillment';
 import OrderConfirmation from '../../components/OrderConfirmation';
+
+const newIdempotencyKey = () =>
+  `bd-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+
+const CASH_ONLY = { methods: ['cash'], loan: null, loan_message: null, loan_retryable: false };
+// The CRM refused the payment method, so no order exists and another method may be tried
+const PAYMENT_REJECTED = ['loan_limit', 'loan_unavailable', 'payment_method_unavailable'];
+
+const money = (n) => `৳ ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function PaymentOption({ value, checked, disabled, onSelect, title, icon: Icon, children }) {
+  return (
+    <label
+      className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-colors focus-within:ring-2 focus-within:ring-[#735EE0]/40 ${checked
+        ? 'border-[#FFB800] bg-[#FFB800]/5'
+        : disabled
+          ? 'border-gray-100 bg-gray-50 cursor-not-allowed'
+          : 'border-gray-200 hover:border-gray-300 cursor-pointer'
+        }`}
+    >
+      <input
+        type="radio"
+        name="payment_method"
+        value={value}
+        checked={checked}
+        disabled={disabled}
+        onChange={() => onSelect(value)}
+        className="sr-only"
+      />
+      <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${checked ? 'border-[#FFB800]' : 'border-gray-300'}`}>
+        {checked && <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />}
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className={`block font-bold text-sm mb-0.5 ${disabled ? 'text-gray-400' : 'text-[#1c2135]'}`}>{title}</span>
+        <span className="block text-[11px] text-gray-500 font-medium">{children}</span>
+      </span>
+      <Icon size={22} className={`shrink-0 ${checked ? 'text-[#FFB800]' : 'text-gray-300'}`} />
+    </label>
+  );
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -18,9 +59,7 @@ export default function CheckoutPage() {
   const validateCart = useOrderStore((state) => state.validateCart);
 
   // One key per checkout: if the request is retried, the CRM won't create a second order
-  const [idempotencyKey] = useState(() =>
-    `bd-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`
-  );
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [mounted, setMounted] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -28,6 +67,11 @@ export default function CheckoutPage() {
   const [pickupLoading, setPickupLoading] = useState(true);
   const [pickupError, setPickupError] = useState('');
   const [validationAttempt, setValidationAttempt] = useState(0);
+  const [erpTotal, setErpTotal] = useState(null);
+  const [selectedPayment, setSelectedPayment] = useState('cash');
+  const [paymentOptions, setPaymentOptions] = useState(null); // null while loading
+  const [paymentAttempt, setPaymentAttempt] = useState(0);
+  const [paymentNotice, setPaymentNotice] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -68,6 +112,7 @@ export default function CheckoutPage() {
       } else {
         setPickupError('');
         setPickupPoints(totals?.pickup_points || []);
+        setErpTotal(totals?.total || null);
       }
       setPickupLoading(false);
     }).catch((error) => {
@@ -81,9 +126,39 @@ export default function CheckoutPage() {
     };
   }, [mounted, isAuthenticated, items, checkoutPhone, validateCart, validationAttempt]);
 
+  useEffect(() => {
+    if (!mounted || !isAuthenticated) return undefined;
+
+    let active = true;
+    api.getPaymentOptions().then((res) => {
+      if (!active) return;
+      setPaymentOptions(res?.success ? res.data : {
+        ...CASH_ONLY,
+        loan_message: 'Other payment methods could not be loaded.',
+        loan_retryable: true,
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [mounted, isAuthenticated, paymentAttempt]);
+
   const subtotal = getCartTotal();
   const total = subtotal;
   const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
+
+  // The CRM checks the loan limit against its own total, so compare with that when known
+  const loanAmount = erpTotal ?? total;
+  const { methods, loan, loan_message: loanMessage, loan_retryable: loanRetryable } = paymentOptions || CASH_ONLY;
+  const cashOffered = methods.includes('cash');
+  const loanOffered = methods.includes('loan');
+  const loanUsable = loanOffered && !!loan && loan.available >= loanAmount;
+  const paymentMethod = selectedPayment === 'loan' && loanUsable ? 'loan' : cashOffered ? 'cash' : null;
+  const payingByLoan = paymentMethod === 'loan';
+  const deductMonth = formatDeductMonth(loan?.deduct_month);
+  const salaryText = deductMonth ? `your ${deductMonth} salary` : 'your salary';
+  const canSubmit = !isProcessing && !!checkoutPhone && !!paymentMethod;
 
   if (!mounted || !user) return null;
 
@@ -96,13 +171,28 @@ export default function CheckoutPage() {
       return;
     }
 
-    setIsProcessing(true);
+    if (!paymentMethod) return;
 
-    const { order, error } = await placeOrder({ items, phone, idempotencyKey });
+    setIsProcessing(true);
+    setPaymentNotice('');
+
+    const { order, error, code, loan: latestLoan } = await placeOrder({ items, phone, paymentMethod, idempotencyKey });
 
     if (order) {
       clearCart();
       setOrderSuccess(order);
+    } else if (paymentMethod === 'loan' && PAYMENT_REJECTED.includes(code)) {
+      // Nothing was created, so the next try is a new request. After any other failure the
+      // key is kept: the order may exist, and a new key could place it twice.
+      setIdempotencyKey(newIdempotencyKey());
+      setSelectedPayment('cash');
+      // The CRM's own message says "salary loan", so word it to match the storefront
+      setPaymentNotice(code === 'loan_limit' && latestLoan
+        ? `You can use up to ${money(latestLoan.available)} of ${LOAN_PAYMENT_LABEL} this month. Please pay for this order in cash.`
+        : `${LOAN_PAYMENT_LABEL} is not available for this order. Please pay in cash.`);
+      setPaymentOptions((current) => (code === 'loan_limit'
+        ? { ...current, loan: latestLoan || current.loan }
+        : { ...current, methods: current.methods.filter((m) => m !== 'loan') }));
     } else {
       alert(error);
     }
@@ -112,6 +202,9 @@ export default function CheckoutPage() {
   if (orderSuccess) {
     const orderNumber = orderSuccess.order_number || orderSuccess.order_id || 'Pending';
     const isCancelled = orderSuccess.erp_status === 'cancelled';
+    const paymentText = orderSuccess.payment_code === 'loan'
+      ? `${money(orderSuccess.total_amount)} will be deducted from ${salaryText}.`
+      : 'Pay in cash when you collect it.';
 
     return (
       <div className="min-h-[60vh]">
@@ -133,8 +226,8 @@ export default function CheckoutPage() {
               {isCancelled
                 ? orderSuccess.cancel_reason || 'This order has been cancelled.'
                 : orderSuccess.erp_status === 'new'
-                ? 'Your order is waiting for confirmation. Pay in cash when you collect it.'
-                : 'Your order has been placed. Pay in cash when you collect it.'}
+                ? `Your order is waiting for confirmation. ${paymentText}`
+                : `Your order has been placed. ${paymentText}`}
             </p>
 
             <div className="mb-5 text-left">
@@ -385,28 +478,78 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-[#1c2135]">Payment Method</h2>
-                  <p className="text-sm text-gray-400 font-medium">Pay in cash when you collect your order</p>
+                  <p className="text-sm text-gray-400 font-medium">
+                    {loanOffered ? 'Choose how you want to pay' : 'Pay in cash when you collect your order'}
+                  </p>
                 </div>
               </div>
 
-              <div className="space-y-4 mb-8">
-                {/* Cash payment is collected at the pickup point. */}
-                <div className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-[#FFB800] bg-[#FFB800]/5 text-left">
-                  <div className="w-5 h-5 rounded-full border-2 border-[#FFB800] flex items-center justify-center shrink-0">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-bold text-[#1c2135] text-sm mb-0.5">{PICKUP_PAYMENT_LABEL}</div>
-                    <div className="text-[11px] text-gray-400 font-medium">Pay in cash when you collect your order</div>
-                  </div>
-                  <Banknote size={22} className="text-[#FFB800] shrink-0" />
-                </div>
+              <div className="space-y-4 mb-8" role="radiogroup" aria-label="Payment method">
+                {cashOffered && (
+                  <PaymentOption
+                    value="cash"
+                    checked={paymentMethod === 'cash'}
+                    disabled={isProcessing}
+                    onSelect={setSelectedPayment}
+                    title={PICKUP_PAYMENT_LABEL}
+                    icon={Banknote}
+                  >
+                    Pay in cash when you collect your order
+                  </PaymentOption>
+                )}
+
+                {loanOffered && (
+                  <PaymentOption
+                    value="loan"
+                    checked={payingByLoan}
+                    disabled={isProcessing || !loanUsable}
+                    onSelect={(value) => {
+                      setSelectedPayment(value);
+                      setPaymentNotice('');
+                    }}
+                    title={LOAN_PAYMENT_LABEL}
+                    icon={Wallet}
+                  >
+                    {!loan
+                      ? loanMessage
+                      : loanUsable
+                        ? <>Deducted from {salaryText}. You have {money(loan.available)} of {money(loan.limit)} available this month.</>
+                        : <>This order is {money(loanAmount)}, but you have {money(loan.available)} of {money(loan.limit)} available this month.</>}
+                  </PaymentOption>
+                )}
+
+                {!paymentOptions && <p className="text-xs font-medium text-gray-500">Checking other payment methods…</p>}
+
+                {loanRetryable && (
+                  <p className="text-xs font-medium text-gray-500">
+                    {!loanOffered && `${loanMessage} `}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentOptions(null);
+                        setPaymentAttempt((attempt) => attempt + 1);
+                      }}
+                      className="font-bold underline underline-offset-2"
+                    >
+                      Try again
+                    </button>
+                  </p>
+                )}
               </div>
+
+              {paymentNotice && (
+                <p role="alert" className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-medium text-amber-800">
+                  {paymentNotice}
+                </p>
+              )}
 
               <div className="flex items-start gap-3 bg-[#F0FDF4] p-4 rounded-xl border border-green-100">
                 <ShieldCheck size={18} className="text-green-600 shrink-0 mt-0.5" />
                 <p className="text-[11px] text-green-700 font-medium leading-relaxed">
-                  Collect your order from the pickup point above. Payment is due in cash at collection.
+                  Collect your order from the pickup point above.{' '}
+                  {payingByLoan
+                    ? `${money(loanAmount)} will be deducted from ${salaryText}.`
+                    : 'Payment is due in cash at collection.'}
                 </p>
               </div>
             </div>
@@ -433,8 +576,8 @@ export default function CheckoutPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isProcessing || !checkoutPhone}
-              className={`w-full py-5 rounded-xl font-bold text-[15px] flex items-center justify-center gap-3 transition-all duration-300 shadow-lg ${isProcessing || !checkoutPhone
+              disabled={!canSubmit}
+              className={`w-full py-5 rounded-xl font-bold text-[15px] flex items-center justify-center gap-3 transition-all duration-300 shadow-lg ${!canSubmit
                 ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                 : 'bg-[#735EE0] hover:bg-[#624ed6] text-white shadow-[#735EE0]/30 transform hover:-translate-y-1 active:scale-95'
                 }`}

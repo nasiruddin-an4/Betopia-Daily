@@ -43,16 +43,27 @@ export const useOrderStore = create(
       },
 
       /**
-       * Places a cash order in the CRM. Reuse the same idempotencyKey when retrying
+       * Places an order in the CRM, paid by 'cash' or salary 'loan'. Reuse the same idempotencyKey when retrying
        * the same checkout so a double-click can't create two orders.
-       * Returns { order } or { error }.
+       * Returns { order } or { error, code, loan }; loan is the refreshed limit when it was exceeded.
        */
-      placeOrder: async ({ items, phone, idempotencyKey }) => {
+      placeOrder: async ({ items, phone, paymentMethod, idempotencyKey }) => {
         const t = await token();
         if (!t) return { error: 'Your session has expired. Please sign in again.' };
 
-        const res = await api.createOrder(t, { lines: toLines(items), phone, idempotency_key: idempotencyKey });
-        if (!res?.success) return { error: res?.message || 'Failed to place order. Please try again.' };
+        const res = await api.createOrder(t, {
+          lines: toLines(items),
+          phone,
+          payment_method: paymentMethod,
+          idempotency_key: idempotencyKey,
+        });
+        if (!res?.success) {
+          return {
+            error: res?.message || 'Failed to place order. Please try again.',
+            code: res?.code || null,
+            loan: res?.loan || null,
+          };
+        }
 
         const order = res.data;
         const email = useUserStore.getState().user?.email;
